@@ -128,6 +128,31 @@ async function sqliteBackend(): Promise<Backend> {
   };
 }
 
+/** Last-resort backend (tests, environments without Web Storage). */
+function memoryBackend(): Backend {
+  const tasks = new Map<string, Task>();
+  let settings: Settings = { ...DEFAULT_SETTINGS };
+  return {
+    async loadTasks() {
+      return [...tasks.values()].sort(
+        (a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt),
+      );
+    },
+    async upsertTask(task: Task) {
+      tasks.set(task.id, task);
+    },
+    async deleteTask(id: string) {
+      tasks.delete(id);
+    },
+    async loadSettings() {
+      return settings;
+    },
+    async saveSettings(next: Settings) {
+      settings = next;
+    },
+  };
+}
+
 const LS_TASKS = 'killadhd.tasks';
 const LS_SETTINGS = 'killadhd.settings';
 
@@ -165,9 +190,19 @@ function localStorageBackend(): Backend {
   };
 }
 
+function hasLocalStorage(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage !== null;
+  } catch {
+    return false;
+  }
+}
+
 let backendPromise: Promise<Backend> | undefined;
 
 export function getDb(): Promise<Backend> {
-  backendPromise ??= isTauri() ? sqliteBackend() : Promise.resolve(localStorageBackend());
+  backendPromise ??= isTauri()
+    ? sqliteBackend()
+    : Promise.resolve(hasLocalStorage() ? localStorageBackend() : memoryBackend());
   return backendPromise;
 }
