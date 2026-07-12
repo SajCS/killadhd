@@ -4,7 +4,9 @@ import { startAlarm, stopAlarm } from './audio/alarm';
 import { useTaskStore } from './stores/taskStore';
 import { useTimerStore } from './stores/timerStore';
 import { ActiveTaskPanel } from './ui/ActiveTaskPanel';
+import { ConfirmMoveDialog } from './ui/ConfirmMoveDialog';
 import { DeadlineConflictDialog } from './ui/DeadlineConflictDialog';
+import { UndoBar } from './ui/UndoBar';
 import { EnforcementDialog } from './ui/EnforcementDialog';
 import { SuggestionsDialog } from './ui/SuggestionsDialog';
 import { TaskForm } from './ui/TaskForm';
@@ -139,6 +141,7 @@ function App() {
         </header>
 
         <ActiveTaskPanel />
+        <UndoBar />
         <TaskForm />
         {loaded ? (
           <TaskList />
@@ -149,6 +152,7 @@ function App() {
 
       <SuggestionsDialog />
       <DeadlineConflictDialog />
+      <ConfirmMoveDialog />
       <EnforcementDialog />
     </main>
   );

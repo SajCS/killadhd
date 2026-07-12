@@ -4,6 +4,7 @@ import { useTimerStore } from '../stores/timerStore';
 import { byPlanOrder } from '../logic/scheduler';
 import type { Task } from '../types';
 import { formatMinutes, QUADRANT_META } from './quadrant';
+import { requestStartNow } from './scheduleActions';
 
 function scheduleLabel(task: Task): string | null {
   if (!task.scheduledStart || !task.scheduledEnd) return null;
@@ -21,7 +22,7 @@ function isToday(task: Task): boolean {
 function TaskItem({ task }: { task: Task }) {
   const removeTask = useTaskStore((s) => s.removeTask);
   const deferTask = useTaskStore((s) => s.deferTask);
-  const { phase, start } = useTimerStore();
+  const phase = useTimerStore((s) => s.phase);
   const meta = QUADRANT_META[task.quadrant];
   const isActive = task.status === 'active';
   const schedule = scheduleLabel(task);
@@ -59,11 +60,12 @@ function TaskItem({ task }: { task: Task }) {
       {!isActive && (
         <>
           <button
-            onClick={() => void start(task.id)}
+            onClick={() => requestStartNow(task.id)}
             disabled={phase === 'expired'}
+            title="Start this task now — anything it overlaps is pushed back (you'll be asked first)"
             className="rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-900 transition hover:bg-white disabled:opacity-40"
           >
-            Start
+            Start now
           </button>
           {task.status === 'pending' && (
             <button
