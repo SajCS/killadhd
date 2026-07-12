@@ -48,10 +48,16 @@ anyone who struggles the same way.
 
 ## Status
 
-Early development. Built in phases (see [DESIGN.md §3](DESIGN.md)); the single-device
-enforcing core comes first. A mobile companion with a lock-screen task view and
-optional end-to-end-encrypted multi-device sync are planned for a later phase and are
-**not** part of the current build.
+Phases 1–4 of the [design](DESIGN.md) are implemented: the enforcing core
+(timers, enforcement dialog, push-back), scheduling intelligence (deadlines,
+end-of-day roll-over, priority escalation), the always-on-top CurrentTaskView
+widget, and greedy day-plan suggestions. A mobile companion with a lock-screen
+task view and optional end-to-end-encrypted multi-device sync are planned for a
+later phase and are **not** part of the current build.
+
+> **Linux/Wayland note:** always-on-top for the widget depends on your
+> compositor (Hyprland and friends may refuse it). The widget falls back to a
+> normal floating window when the platform doesn't allow it.
 
 ## Tech stack
 
