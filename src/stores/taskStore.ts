@@ -4,7 +4,8 @@
  */
 import { create } from 'zustand';
 import { getDb } from '../db/database';
-import { planDay, reschedule } from '../logic/scheduler';
+import { escalate } from '../logic/priority';
+import { planSchedule, reschedule } from '../logic/scheduler';
 import type { Quadrant, Settings, Task } from '../types';
 import { DEFAULT_SETTINGS, newTask } from '../types';
 
@@ -27,8 +28,12 @@ interface TaskState {
   removeTask(id: string): Promise<void>;
   /** Apply push-back after an extension and persist the shifted schedule. */
   pushBack(fromTaskId: string, deltaMinutes: number): Promise<void>;
-  /** Re-lay out today's plan starting from now. */
+  /** Re-lay out the plan from now, rolling overflow past day-end to tomorrow. */
   replan(now?: Date): Promise<void>;
+  /** Push a task to tomorrow explicitly (counts towards escalation). */
+  deferTask(id: string): Promise<void>;
+  /** Run the §7.5 escalation pass (called periodically and on focus). */
+  runEscalation(now?: Date): Promise<void>;
   saveSettings(patch: Partial<Settings>): Promise<void>;
   /** Replace the whole task list (used by Phase 2+ pure-logic passes). */
   applyTasks(tasks: Task[]): Promise<void>;
@@ -51,6 +56,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const db = await getDb();
     const [tasks, settings] = await Promise.all([db.loadTasks(), db.loadSettings()]);
     set({ tasks, settings, loaded: true });
+    await get().runEscalation();
+    await get().replan();
   },
 
   async addTask(draft) {
@@ -86,7 +93,25 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
   async replan(now = new Date()) {
     const before = get().tasks;
-    const after = planDay(before, now);
+    const after = planSchedule(before, now, get().settings.dayEndsAt);
+    set({ tasks: after });
+    await persistChanged(before, after);
+  },
+
+  async deferTask(id) {
+    const task = get().tasks.find((t) => t.id === id);
+    if (!task || task.status === 'completed' || task.status === 'active') return;
+    await get().updateTask(id, {
+      status: 'deferred',
+      deferralCount: task.deferralCount + 1,
+    });
+    await get().runEscalation();
+    await get().replan();
+  },
+
+  async runEscalation(now = new Date()) {
+    const before = get().tasks;
+    const after = escalate(before, now);
     set({ tasks: after });
     await persistChanged(before, after);
   },
