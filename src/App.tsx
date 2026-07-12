@@ -8,6 +8,8 @@ import { DeadlineConflictDialog } from './ui/DeadlineConflictDialog';
 import { EnforcementDialog } from './ui/EnforcementDialog';
 import { TaskForm } from './ui/TaskForm';
 import { TaskList } from './ui/TaskList';
+import { byPlanOrder } from './logic/scheduler';
+import { emitWidgetState, hideWidget, isWidgetVisible, showWidget } from './widget/widgetSync';
 
 /** Bring the main window in front of everything when a decision is due. */
 async function demandAttention() {
@@ -23,8 +25,12 @@ const ESCALATION_CHECK_MS = 15 * 60_000;
 
 function App() {
   const { hydrate, loaded, runEscalation } = useTaskStore();
+  const tasks = useTaskStore((s) => s.tasks);
+  const settings = useTaskStore((s) => s.settings);
   const phase = useTimerStore((s) => s.phase);
   const tick = useTimerStore((s) => s.tick);
+  const activeTaskId = useTimerStore((s) => s.activeTaskId);
+  const remainingMs = useTimerStore((s) => s.remainingMs);
 
   useEffect(() => {
     void hydrate();
@@ -58,12 +64,53 @@ function App() {
     stopAlarm();
   }, [phase]);
 
+  // Feed the CurrentTaskView widget (Phase 3) and surface it while working.
+  useEffect(() => {
+    const current = tasks.find((t) => t.id === activeTaskId);
+    const upNext = tasks
+      .filter((t) => t.status === 'pending' && t.id !== activeTaskId)
+      .sort(
+        (a, b) =>
+          (a.scheduledStart ?? '9999').localeCompare(b.scheduledStart ?? '9999') ||
+          byPlanOrder(a, b),
+      )[0];
+
+    void emitWidgetState({
+      phase,
+      currentTitle: current?.title ?? null,
+      currentQuadrant: current?.quadrant ?? null,
+      remainingMs,
+      totalMs: current ? (current.durationMinutes + current.extensionsMinutes) * 60_000 : 0,
+      nextTitle: upNext?.title ?? null,
+      nextStart: upNext?.scheduledStart ?? null,
+      nextDurationMinutes: upNext?.durationMinutes ?? null,
+      pinned: settings.widgetPinned,
+    });
+  }, [tasks, phase, activeTaskId, remainingMs, settings.widgetPinned]);
+
+  // The widget appears when work starts.
+  useEffect(() => {
+    if (phase === 'running') void showWidget();
+  }, [phase]);
+
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-6">
         <header className="flex items-baseline justify-between">
           <h1 className="text-lg font-semibold tracking-tight">KillADHD</h1>
-          <span className="text-xs text-zinc-600">local · enforcing · yours</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() =>
+                void (async () =>
+                  (await isWidgetVisible()) ? hideWidget() : showWidget())()
+              }
+              className="rounded-md border border-zinc-800 px-2 py-1 text-xs text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-200"
+              title="Toggle the floating current-task widget"
+            >
+              Widget
+            </button>
+            <span className="text-xs text-zinc-600">local · enforcing · yours</span>
+          </div>
         </header>
 
         <ActiveTaskPanel />
