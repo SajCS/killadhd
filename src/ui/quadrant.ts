@@ -1,11 +1,14 @@
 /**
- * Eisenhower quadrant presentation (DESIGN.md §6 colour mapping).
+ * Eisenhower quadrant presentation (DESIGN.md §6 colours;
+ * DESIGN_CALENDAR.md §6 labels and hover help). Enum values are unchanged —
+ * only how they are displayed.
  */
 import type { Quadrant } from '../types';
 
 export interface QuadrantMeta {
   label: string;
-  hint: string;
+  /** Hover tooltip describing what belongs in this quadrant. */
+  help: string;
   /** Tailwind classes for badges/cards. */
   badge: string;
   dot: string;
@@ -20,27 +23,31 @@ export const QUADRANTS: Quadrant[] = [
 
 export const QUADRANT_META: Record<Quadrant, QuadrantMeta> = {
   'urgent-important': {
-    label: 'Urgent & important',
-    hint: 'do first',
-    badge: 'bg-red-500/15 text-red-400 border-red-500/40',
+    label: 'Do First',
+    help: 'Time-critical and high-impact — do these before anything else.',
+    badge:
+      'bg-red-500/15 text-red-700 border-red-500/40 dark:text-red-400',
     dot: 'bg-red-500',
   },
   'noturgent-important': {
-    label: 'Important, not urgent',
-    hint: 'schedule',
-    badge: 'bg-blue-500/15 text-blue-400 border-blue-500/40',
+    label: 'Schedule',
+    help: "High-impact but not time-critical — plan dedicated time so they don't become urgent.",
+    badge:
+      'bg-blue-500/15 text-blue-700 border-blue-500/40 dark:text-blue-400',
     dot: 'bg-blue-500',
   },
   'urgent-notimportant': {
-    label: 'Urgent, not important',
-    hint: 'delegate / quick',
-    badge: 'bg-amber-500/15 text-amber-400 border-amber-500/40',
+    label: 'Quick / Delegate',
+    help: 'Time-sensitive but low-impact — do fast, batch, or hand off.',
+    badge:
+      'bg-amber-500/15 text-amber-700 border-amber-500/40 dark:text-amber-400',
     dot: 'bg-amber-500',
   },
   'noturgent-notimportant': {
-    label: 'Neither',
-    hint: 'eliminate',
-    badge: 'bg-zinc-500/15 text-zinc-400 border-zinc-500/40',
+    label: 'Whenever',
+    help: "Low urgency and low impact — do when there's slack, or drop.",
+    badge:
+      'bg-zinc-500/15 text-zinc-600 border-zinc-500/40 dark:text-zinc-400',
     dot: 'bg-zinc-500',
   },
 };

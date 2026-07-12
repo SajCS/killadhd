@@ -33,7 +33,10 @@ function TaskItem({ task }: { task: Task }) {
         isActive ? 'border-zinc-500 bg-zinc-800/70' : 'border-zinc-800 bg-zinc-900'
       }`}
     >
-      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} title={meta.label} />
+      <span
+        className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`}
+        title={`${meta.label} — ${meta.help}`}
+      />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-zinc-100">
           {task.title}

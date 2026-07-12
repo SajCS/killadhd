@@ -1,42 +1,112 @@
-import { useState } from 'react';
+/**
+ * Task creation with embedded scheduling (DESIGN_CALENDAR.md §3): title,
+ * duration, quadrant, an optional start chosen on a mini day/time picker,
+ * optional done-by deadline, notes. No start → the task lands in the
+ * backlog, ready to drag onto the calendar or Start now.
+ */
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { addDays, format, formatISO, isSameDay, parseISO, set, startOfDay } from 'date-fns';
+import { snapToNextSlot, SLOT_MINUTES } from '../logic/time';
 import { useTaskStore } from '../stores/taskStore';
 import type { Quadrant } from '../types';
 import { DurationInput } from './DurationInput';
 import { QUADRANT_META, QUADRANTS } from './quadrant';
+import { requestPlaceAt, requestStartNow } from './scheduleActions';
+
+/** The pickable days: today plus the next six. */
+function pickerDays(now: Date): Date[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(startOfDay(now), i));
+}
+
+/** 5-minute slot times between the day window bounds (from now, if today). */
+function pickerTimes(day: Date, now: Date, dayStartsAt: string, dayEndsAt: string): Date[] {
+  const [sh, sm] = dayStartsAt.split(':').map(Number);
+  const [eh, em] = dayEndsAt.split(':').map(Number);
+  let cursor = set(day, { hours: sh, minutes: sm, seconds: 0, milliseconds: 0 });
+  const end = set(day, { hours: eh, minutes: em, seconds: 0, milliseconds: 0 });
+  if (isSameDay(day, now) && cursor < now) cursor = snapToNextSlot(now);
+
+  const times: Date[] = [];
+  while (cursor < end && times.length < 300) {
+    times.push(cursor);
+    cursor = new Date(cursor.getTime() + SLOT_MINUTES * 60_000);
+  }
+  return times;
+}
 
 export function TaskForm() {
   const addTask = useTaskStore((s) => s.addTask);
+  const dayStartsAt = useTaskStore((s) => s.settings.dayStartsAt);
+  const dayEndsAt = useTaskStore((s) => s.settings.dayEndsAt);
+
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState(25);
   const [quadrant, setQuadrant] = useState<Quadrant>('urgent-important');
   const [notes, setNotes] = useState('');
   const [doneBy, setDoneBy] = useState('');
+  const [scheduling, setScheduling] = useState(false);
+  const [startDayIso, setStartDayIso] = useState<string | null>(null);
+  const [startTimeIso, setStartTimeIso] = useState<string | null>(null);
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  const now = new Date();
+  const days = useMemo(() => pickerDays(now), [now.toDateString()]);
+  const times = useMemo(
+    () =>
+      startDayIso ? pickerTimes(parseISO(startDayIso), now, dayStartsAt, dayEndsAt) : [],
+    [startDayIso, dayStartsAt, dayEndsAt, now.toDateString()],
+  );
+
+  function reset() {
+    setTitle('');
+    setNotes('');
+    setDoneBy('');
+    setScheduling(false);
+    setStartDayIso(null);
+    setStartTimeIso(null);
+  }
+
+  async function create(): Promise<string | null> {
     const trimmed = title.trim();
-    if (!trimmed || duration <= 0) return;
-    await addTask({
+    if (!trimmed || duration <= 0) return null;
+    const task = await addTask({
       title: trimmed,
       notes: notes.trim() || undefined,
       durationMinutes: duration,
       quadrant,
       doneByLatest: doneBy ? new Date(doneBy).toISOString() : undefined,
     });
-    setTitle('');
-    setNotes('');
-    setDoneBy('');
+    return task.id;
   }
 
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const start = startTimeIso; // capture before reset
+    const id = await create();
+    if (!id) return;
+    reset();
+    // Chosen slot → place it (end is derived; conflicts prompt, §4).
+    if (start) requestPlaceAt(id, start);
+  }
+
+  async function onStartNow() {
+    const id = await create();
+    if (!id) return;
+    reset();
+    requestStartNow(id);
+  }
+
+  const canSubmit = title.trim().length > 0 && duration > 0;
+
   return (
-    <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+    <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-edge bg-panel p-4">
       <div className="flex gap-2">
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="What needs doing?"
-          className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+          aria-label="Task title"
+          className="min-w-0 flex-1 rounded-lg border border-edge bg-field px-3 py-2 text-sm text-body outline-none focus:border-edge-strong"
         />
         <DurationInput value={duration} onChange={setDuration} />
       </div>
@@ -47,8 +117,9 @@ export function TaskForm() {
             key={q}
             type="button"
             onClick={() => setQuadrant(q)}
+            title={QUADRANT_META[q].help}
             className={`rounded-full border px-2.5 py-1 text-xs transition ${QUADRANT_META[q].badge} ${
-              quadrant === q ? 'ring-2 ring-zinc-300' : 'opacity-60 hover:opacity-100'
+              quadrant === q ? 'ring-2 ring-edge-strong' : 'opacity-60 hover:opacity-100'
             }`}
           >
             {QUADRANT_META[q].label}
@@ -56,28 +127,109 @@ export function TaskForm() {
         ))}
       </div>
 
+      {/* Embedded mini calendar / time picker (§3). */}
+      <div className="rounded-lg border border-edge bg-field p-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-muted">
+            {startTimeIso
+              ? `Starts ${format(parseISO(startTimeIso), 'EEE d MMM, h:mmaaa')}`
+              : 'No start time — goes to the backlog'}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (scheduling) {
+                setStartDayIso(null);
+                setStartTimeIso(null);
+              }
+              setScheduling(!scheduling);
+            }}
+            className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised hover:text-body"
+          >
+            {scheduling ? 'Clear start' : 'Pick a start…'}
+          </button>
+        </div>
+
+        {scheduling && (
+          <div className="mt-2 space-y-2">
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Start day">
+              {days.map((d) => {
+                const dIso = formatISO(d);
+                const selected = startDayIso === dIso;
+                return (
+                  <button
+                    key={dIso}
+                    type="button"
+                    onClick={() => {
+                      setStartDayIso(dIso);
+                      setStartTimeIso(null);
+                    }}
+                    className={`rounded-md border px-2 py-1 text-xs transition ${
+                      selected
+                        ? 'border-edge-strong bg-raised text-body'
+                        : 'border-edge text-muted hover:bg-raised'
+                    }`}
+                  >
+                    {isSameDay(d, now) ? 'Today' : format(d, 'EEE d')}
+                  </button>
+                );
+              })}
+            </div>
+
+            {startDayIso && (
+              <select
+                aria-label="Start time"
+                value={startTimeIso ?? ''}
+                onChange={(e) => setStartTimeIso(e.target.value || null)}
+                className="w-full rounded-md border border-edge bg-field px-2 py-1.5 text-sm text-body outline-none focus:border-edge-strong"
+              >
+                <option value="">Pick a time…</option>
+                {times.map((t) => (
+                  <option key={t.getTime()} value={formatISO(t)}>
+                    {format(t, 'h:mmaaa')}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+      </div>
+
       <div className="flex gap-2">
         <input
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Notes (optional)"
-          className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+          aria-label="Notes"
+          className="min-w-0 flex-1 rounded-lg border border-edge bg-field px-3 py-2 text-sm text-body outline-none focus:border-edge-strong"
         />
-        <label className="flex items-center gap-1.5 text-xs text-zinc-500">
+        <label className="flex items-center gap-1.5 text-xs text-faint">
           due by
           <input
             type="datetime-local"
             value={doneBy}
             onChange={(e) => setDoneBy(e.target.value)}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-zinc-300 outline-none focus:border-zinc-500 [color-scheme:dark]"
+            className="rounded-lg border border-edge bg-field px-2 py-2 text-sm text-muted outline-none focus:border-edge-strong"
           />
         </label>
+      </div>
+
+      <div className="flex gap-2">
         <button
           type="submit"
-          disabled={!title.trim() || duration <= 0}
-          className="rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 transition hover:bg-white disabled:opacity-40"
+          disabled={!canSubmit}
+          className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-contrast transition hover:opacity-90 disabled:opacity-40"
         >
-          Add task
+          {startTimeIso ? 'Add & schedule' : 'Add to backlog'}
+        </button>
+        <button
+          type="button"
+          onClick={() => void onStartNow()}
+          disabled={!canSubmit}
+          title="Create the task and start its timer right now"
+          className="rounded-lg border border-edge px-4 py-2 text-sm font-medium text-body transition hover:bg-raised disabled:opacity-40"
+        >
+          Start now
         </button>
       </div>
     </form>
