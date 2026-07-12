@@ -1,0 +1,86 @@
+/**
+ * Core data model for KillADHD (DESIGN.md §6).
+ */
+
+export type Quadrant =
+  | 'urgent-important' // do first        (red)
+  | 'noturgent-important' // schedule        (blue)
+  | 'urgent-notimportant' // delegate/quick  (amber)
+  | 'noturgent-notimportant'; // eliminate       (grey)
+
+export type TaskStatus = 'pending' | 'active' | 'completed' | 'deferred';
+
+export interface Task {
+  id: string; // uuid
+  title: string;
+  notes?: string;
+
+  durationMinutes: number; // intended time to spend
+  quadrant: Quadrant;
+
+  // Scheduling (Phase 2+)
+  scheduledStart?: string; // ISO datetime, assigned by scheduler
+  scheduledEnd?: string; // ISO datetime, derived from start + duration
+  doneByLatest?: string; // ISO datetime, hard deadline (optional)
+
+  // Runtime state
+  status: TaskStatus;
+  elapsedMinutes: number; // time already spent (survives pause/extend)
+  extensionsMinutes: number; // total extra time granted this session
+
+  createdAt: string;
+  completedAt?: string;
+
+  // Priority-escalation bookkeeping (Phase 2)
+  originalQuadrant: Quadrant; // so we know it was escalated, not user-set
+  escalated: boolean;
+
+  // How many times the task has been pushed to a later day (used by the
+  // escalation "repeatedly deferred" trigger and the greedy planner).
+  deferralCount: number;
+
+  // Stable manual ordering within the day's plan.
+  sortOrder: number;
+}
+
+export interface WidgetPosition {
+  x: number;
+  y: number;
+}
+
+export interface Settings {
+  dayEndsAt: string; // "23:00" — end-of-day boundary
+  alarmSound: string; // sound to play on timer expiry
+  defaultExtensions: number[]; // e.g. [5, 10, 15]
+  widgetPinned: boolean; // Phase 3
+  widgetPosition?: WidgetPosition;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  dayEndsAt: '23:00',
+  alarmSound: 'beep',
+  defaultExtensions: [5, 10, 15],
+  widgetPinned: false,
+};
+
+export function newTask(
+  fields: Pick<Task, 'title' | 'durationMinutes' | 'quadrant'> &
+    Partial<Pick<Task, 'notes' | 'doneByLatest' | 'sortOrder'>>,
+): Task {
+  return {
+    id: crypto.randomUUID(),
+    title: fields.title,
+    notes: fields.notes,
+    durationMinutes: fields.durationMinutes,
+    quadrant: fields.quadrant,
+    doneByLatest: fields.doneByLatest,
+    status: 'pending',
+    elapsedMinutes: 0,
+    extensionsMinutes: 0,
+    createdAt: new Date().toISOString(),
+    originalQuadrant: fields.quadrant,
+    escalated: false,
+    deferralCount: 0,
+    sortOrder: fields.sortOrder ?? 0,
+  };
+}
