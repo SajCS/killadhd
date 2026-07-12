@@ -48,8 +48,12 @@ export interface WidgetPosition {
   y: number;
 }
 
+export type ThemeMode = 'light' | 'dark' | 'system';
+
 export interface Settings {
+  dayStartsAt: string; // "08:00" — start of the daily active window
   dayEndsAt: string; // "23:00" — end-of-day boundary
+  theme: ThemeMode; // DESIGN_CALENDAR §7 — default 'system'
   alarmSound: string; // sound to play on timer expiry
   defaultExtensions: number[]; // e.g. [5, 10, 15]
   widgetPinned: boolean; // Phase 3
@@ -57,7 +61,9 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  dayStartsAt: '08:00',
   dayEndsAt: '23:00',
+  theme: 'system',
   alarmSound: 'beep',
   defaultExtensions: [5, 10, 15],
   widgetPinned: false,

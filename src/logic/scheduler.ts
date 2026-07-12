@@ -71,7 +71,7 @@ export function planDay(tasks: Task[], now: Date): Task[] {
     });
 }
 
-/** Where a fresh day's schedule begins after a roll-over. */
+/** Default start of the daily window (Settings.dayStartsAt overrides). */
 export const DAY_STARTS_AT = '09:00';
 
 function timeOnDay(day: Date, hhmm: string): Date {
@@ -95,7 +95,12 @@ function byPriorityThenPlanOrder(a: Task, b: Task): number {
  * even an empty day is scheduled at the top of a day anyway rather than
  * cascading forever.
  */
-export function planSchedule(tasks: Task[], now: Date, dayEndsAt: string): Task[] {
+export function planSchedule(
+  tasks: Task[],
+  now: Date,
+  dayEndsAt: string,
+  dayStartsAt: string = DAY_STARTS_AT,
+): Task[] {
   const open = tasks.filter((t) => t.status === 'pending' || t.status === 'active');
   const deferred = tasks.filter((t) => t.status === 'deferred');
 
@@ -112,7 +117,7 @@ export function planSchedule(tasks: Task[], now: Date, dayEndsAt: string): Task[
 
     const dayDate = addDays(now, day);
     const boundary = timeOnDay(dayDate, dayEndsAt);
-    let cursor = day === 0 ? now : timeOnDay(dayDate, DAY_STARTS_AT);
+    let cursor = day === 0 ? now : timeOnDay(dayDate, dayStartsAt);
     if (day > 0 && cursor >= boundary) cursor = startOfDay(dayDate); // degenerate settings
     const overflow: Task[] = [];
     let placedToday = 0;

@@ -101,7 +101,18 @@ function App() {
           <h1 className="text-lg font-semibold tracking-tight">KillADHD</h1>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-1.5 text-xs text-zinc-500">
-              day ends
+              day
+              <input
+                type="time"
+                value={settings.dayStartsAt}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  void saveSettings({ dayStartsAt: e.target.value }).then(() => replan());
+                }}
+                className="rounded-md border border-zinc-800 bg-zinc-950 px-1.5 py-1 text-xs text-zinc-300 outline-none focus:border-zinc-600 [color-scheme:dark]"
+                title="Start of your day — roll-over lands here tomorrow"
+              />
+              –
               <input
                 type="time"
                 value={settings.dayEndsAt}

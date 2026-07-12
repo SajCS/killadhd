@@ -106,6 +106,14 @@ describe('planSchedule end-of-day roll-over (§7.4)', () => {
   it('handles an empty schedule', () => {
     expect(planSchedule([], NOW, DAY_END)).toEqual([]);
   });
+
+  it('honours a custom dayStartsAt for rolled-over tasks (§2.4)', () => {
+    const a = makeTask({ id: 'a', durationMinutes: 90 }); // 21:00–22:30
+    const b = makeTask({ id: 'b', durationMinutes: 60 }); // rolls to tomorrow
+    const out = planSchedule([a, b], NOW, DAY_END, '07:30');
+
+    expect(startOf(out, 'b')).toBe(formatISO(parseISO('2026-07-13T07:30:00')));
+  });
 });
 
 describe('findDeadlineConflicts (§7.3)', () => {

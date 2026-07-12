@@ -93,7 +93,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
   async replan(now = new Date()) {
     const before = get().tasks;
-    const after = planSchedule(before, now, get().settings.dayEndsAt);
+    const { dayEndsAt, dayStartsAt } = get().settings;
+    const after = planSchedule(before, now, dayEndsAt, dayStartsAt);
     set({ tasks: after });
     await persistChanged(before, after);
   },

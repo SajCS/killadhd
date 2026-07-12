@@ -25,6 +25,7 @@ function Row({ task, right }: { task: Task; right?: React.ReactNode }) {
 export function SuggestionsDialog() {
   const tasks = useTaskStore((s) => s.tasks);
   const dayEndsAt = useTaskStore((s) => s.settings.dayEndsAt);
+  const dayStartsAt = useTaskStore((s) => s.settings.dayStartsAt);
   const deferTask = useTaskStore((s) => s.deferTask);
   const timerPhase = useTimerStore((s) => s.phase);
 
@@ -32,7 +33,10 @@ export function SuggestionsDialog() {
   const [dismissed, setDismissed] = useState('');
   const [unticked, setUnticked] = useState<Set<string>>(new Set());
 
-  const plan = useMemo(() => suggestPlan(tasks, new Date(), dayEndsAt), [tasks, dayEndsAt]);
+  const plan = useMemo(
+    () => suggestPlan(tasks, new Date(), dayEndsAt, dayStartsAt),
+    [tasks, dayEndsAt, dayStartsAt],
+  );
   const signature = [...plan.defer, ...plan.conflicts].map((t) => t.id).join('|');
 
   if (plan.everythingFits || timerPhase === 'expired') return null;

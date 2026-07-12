@@ -31,8 +31,8 @@ function byGreedyOrder(a: Task, b: Task): number {
   return da.localeCompare(db) || byPlanOrder(a, b);
 }
 
-function tomorrowStart(now: Date): Date {
-  const [h, m] = DAY_STARTS_AT.split(':').map(Number);
+function tomorrowStart(now: Date, dayStartsAt: string): Date {
+  const [h, m] = dayStartsAt.split(':').map(Number);
   const t = new Date(now);
   t.setDate(t.getDate() + 1);
   t.setHours(h, m, 0, 0);
@@ -40,9 +40,12 @@ function tomorrowStart(now: Date): Date {
 }
 
 /** A task has slack when it could still finish tomorrow before its deadline. */
-function hasSlack(task: Task, now: Date): boolean {
+function hasSlack(task: Task, now: Date, dayStartsAt: string): boolean {
   if (!task.doneByLatest) return true;
-  const earliestTomorrowFinish = addMinutes(tomorrowStart(now), remainingMinutes(task));
+  const earliestTomorrowFinish = addMinutes(
+    tomorrowStart(now, dayStartsAt),
+    remainingMinutes(task),
+  );
   return parseISO(task.doneByLatest).getTime() >= earliestTomorrowFinish.getTime();
 }
 
@@ -62,7 +65,12 @@ function boundaryFor(now: Date, dayEndsAt: string): Date {
  * 3. Overflow with slack → propose deferring to tomorrow.
  * 4. Overflow without slack → unresolvable conflict for the user to decide.
  */
-export function suggestPlan(tasks: Task[], now: Date, dayEndsAt: string): SuggestionPlan {
+export function suggestPlan(
+  tasks: Task[],
+  now: Date,
+  dayEndsAt: string,
+  dayStartsAt: string = DAY_STARTS_AT,
+): SuggestionPlan {
   const open = tasks.filter((t) => t.status === 'pending' || t.status === 'active');
   const availableMinutes = Math.max(differenceInMinutes(boundaryFor(now, dayEndsAt), now), 0);
 
@@ -82,7 +90,7 @@ export function suggestPlan(tasks: Task[], now: Date, dayEndsAt: string): Sugges
     if (used + need <= availableMinutes) {
       keep.push(t);
       used += need;
-    } else if (hasSlack(t, now)) {
+    } else if (hasSlack(t, now, dayStartsAt)) {
       defer.push(t);
     } else {
       conflicts.push(t);
