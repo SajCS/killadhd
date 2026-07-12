@@ -4,6 +4,7 @@ import { startAlarm, stopAlarm } from './audio/alarm';
 import { useTaskStore } from './stores/taskStore';
 import { useTimerStore } from './stores/timerStore';
 import { ActiveTaskPanel } from './ui/ActiveTaskPanel';
+import { DeadlineConflictDialog } from './ui/DeadlineConflictDialog';
 import { EnforcementDialog } from './ui/EnforcementDialog';
 import { TaskForm } from './ui/TaskForm';
 import { TaskList } from './ui/TaskList';
@@ -18,8 +19,10 @@ async function demandAttention() {
   await win.setFocus();
 }
 
+const ESCALATION_CHECK_MS = 15 * 60_000;
+
 function App() {
-  const { hydrate, loaded } = useTaskStore();
+  const { hydrate, loaded, runEscalation } = useTaskStore();
   const phase = useTimerStore((s) => s.phase);
   const tick = useTimerStore((s) => s.tick);
 
@@ -32,6 +35,18 @@ function App() {
     const id = setInterval(() => void tick(), 500);
     return () => clearInterval(id);
   }, [tick]);
+
+  // Priority escalation (§7.5): every 15 minutes and whenever the app
+  // regains focus.
+  useEffect(() => {
+    const id = setInterval(() => void runEscalation(), ESCALATION_CHECK_MS);
+    const onFocus = () => void runEscalation();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [runEscalation]);
 
   // Alarm rings (and the window surfaces) for as long as a decision is due.
   useEffect(() => {
@@ -60,6 +75,7 @@ function App() {
         )}
       </div>
 
+      <DeadlineConflictDialog />
       <EnforcementDialog />
     </main>
   );
