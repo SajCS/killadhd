@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { startAlarm, stopAlarm } from './audio/alarm';
 import { useTaskStore } from './stores/taskStore';
 import { useTimerStore } from './stores/timerStore';
 import { ActiveTaskPanel } from './ui/ActiveTaskPanel';
+import { CalendarView } from './ui/CalendarView';
 import { ConfirmMoveDialog } from './ui/ConfirmMoveDialog';
 import { DeadlineConflictDialog } from './ui/DeadlineConflictDialog';
 import { UndoBar } from './ui/UndoBar';
@@ -28,6 +29,7 @@ const ESCALATION_CHECK_MS = 15 * 60_000;
 
 function App() {
   const { hydrate, loaded, runEscalation, saveSettings } = useTaskStore();
+  const [view, setView] = useState<'list' | 'calendar'>('list');
   const tasks = useTaskStore((s) => s.tasks);
   const settings = useTaskStore((s) => s.settings);
   const phase = useTimerStore((s) => s.phase);
@@ -98,7 +100,9 @@ function App() {
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
-      <div className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+      <div
+        className={`mx-auto space-y-4 px-4 py-6 ${view === 'calendar' ? 'max-w-5xl' : 'max-w-2xl'}`}
+      >
         <header className="flex items-baseline justify-between">
           <h1 className="text-lg font-semibold tracking-tight">KillADHD</h1>
           <div className="flex items-center gap-3">
@@ -142,9 +146,32 @@ function App() {
 
         <ActiveTaskPanel />
         <UndoBar />
-        <TaskForm />
+
+        <div role="tablist" aria-label="View" className="flex gap-1">
+          {(['list', 'calendar'] as const).map((v) => (
+            <button
+              key={v}
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                view === v
+                  ? 'bg-zinc-100 text-zinc-900'
+                  : 'border border-zinc-800 text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+              }`}
+            >
+              {v === 'list' ? 'List' : 'Calendar'}
+            </button>
+          ))}
+        </div>
+
+        {view === 'list' && <TaskForm />}
         {loaded ? (
-          <TaskList />
+          view === 'list' ? (
+            <TaskList />
+          ) : (
+            <CalendarView />
+          )
         ) : (
           <p className="py-6 text-center text-sm text-zinc-600">Loading…</p>
         )}

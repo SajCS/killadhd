@@ -1,0 +1,225 @@
+/**
+ * Calendar view (DESIGN_CALENDAR.md §5): Day / Week / Month with 5-minute
+ * slots, drag to move, resize to change duration, and an unscheduled backlog
+ * that drags onto the grid. Strictly a view layer — every edit flows through
+ * the scheduleActions orchestration (pure placement engine + confirm dialog).
+ */
+import { useEffect, useMemo, useRef } from 'react';
+import FullCalendar from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import interactionPlugin, { Draggable } from '@fullcalendar/interaction';
+import type { EventInput } from '@fullcalendar/core';
+import { differenceInMinutes, formatISO } from 'date-fns';
+import { roundDuration, snapToNextSlot } from '../logic/time';
+import { useTaskStore } from '../stores/taskStore';
+import { useTimerStore } from '../stores/timerStore';
+import type { Quadrant, Task } from '../types';
+import { formatMinutes, QUADRANT_META } from './quadrant';
+import { requestPlaceAt, requestResize, requestStartNow, requestUnschedule } from './scheduleActions';
+
+/** Solid colours FullCalendar can use directly (Tailwind 500 shades). */
+const QUADRANT_COLOR: Record<Quadrant, string> = {
+  'urgent-important': '#ef4444',
+  'noturgent-important': '#3b82f6',
+  'urgent-notimportant': '#f59e0b',
+  'noturgent-notimportant': '#71717a',
+};
+
+function taskToEvent(t: Task): EventInput {
+  const classNames = ['ka-event'];
+  if (t.status === 'completed') classNames.push('ka-completed');
+  if (t.status === 'active') classNames.push('ka-active');
+  if (t.escalated) classNames.push('ka-escalated');
+
+  return {
+    id: t.id,
+    title: t.escalated ? `⚡ ${t.title}` : t.title,
+    start: t.scheduledStart,
+    end: t.scheduledEnd,
+    backgroundColor: QUADRANT_COLOR[t.quadrant],
+    borderColor: QUADRANT_COLOR[t.quadrant],
+    editable: t.status === 'pending',
+    classNames,
+  };
+}
+
+function BacklogItem({ task }: { task: Task }) {
+  const meta = QUADRANT_META[task.quadrant];
+  return (
+    <li
+      data-task-id={task.id}
+      className="ka-backlog-item flex cursor-grab items-center gap-2 rounded-lg border border-edge bg-panel px-2.5 py-1.5 active:cursor-grabbing"
+      title={`${meta.label} — drag onto the calendar, or use the buttons`}
+    >
+      <span className={`h-2 w-2 shrink-0 rounded-full ${meta.dot}`} />
+      <span className="min-w-0 flex-1 truncate text-xs text-body">{task.title}</span>
+      <span className="shrink-0 text-[10px] text-faint">{formatMinutes(task.durationMinutes)}</span>
+      <button
+        onClick={() => {
+          // Keyboard-friendly alternative to dragging (§9.6): first free
+          // gap today, or right now if the day is clear.
+          const { tasks } = useTaskStore.getState();
+          const today = new Date();
+          const latestEnd = tasks
+            .filter(
+              (t) =>
+                (t.status === 'pending' || t.status === 'active') &&
+                t.scheduledEnd &&
+                new Date(t.scheduledEnd) > today,
+            )
+            .reduce<Date>((m, t) => {
+              const e = new Date(t.scheduledEnd!);
+              return e > m ? e : m;
+            }, today);
+          requestPlaceAt(task.id, formatISO(snapToNextSlot(latestEnd)));
+        }}
+        className="shrink-0 rounded border border-edge px-1.5 py-0.5 text-[10px] text-muted transition hover:bg-raised hover:text-body"
+        title="Schedule in the next free slot"
+      >
+        Auto
+      </button>
+      <button
+        onClick={() => requestStartNow(task.id)}
+        className="shrink-0 rounded border border-edge px-1.5 py-0.5 text-[10px] text-muted transition hover:bg-raised hover:text-body"
+        title="Start this task right now"
+      >
+        Now
+      </button>
+    </li>
+  );
+}
+
+export function CalendarView() {
+  const tasks = useTaskStore((s) => s.tasks);
+  const settings = useTaskStore((s) => s.settings);
+  const saveSettings = useTaskStore((s) => s.saveSettings);
+  const phase = useTimerStore((s) => s.phase);
+  const backlogRef = useRef<HTMLUListElement>(null);
+
+  const events = useMemo(
+    () =>
+      tasks
+        .filter((t) => t.scheduledStart && t.scheduledEnd && t.status !== 'deferred')
+        .map(taskToEvent),
+    [tasks],
+  );
+
+  const backlog = tasks.filter(
+    (t) => (t.status === 'pending' || t.status === 'deferred') && !t.scheduledStart,
+  );
+
+  // Make backlog items draggable onto the grid (external drag).
+  useEffect(() => {
+    if (!backlogRef.current) return;
+    const draggable = new Draggable(backlogRef.current, {
+      itemSelector: '.ka-backlog-item',
+    });
+    return () => draggable.destroy();
+  }, []);
+
+  return (
+    <div className="space-y-3">
+      {/* Day window, editable right here (§5.4). */}
+      <div className="flex items-center justify-between text-xs text-faint">
+        <span>
+          Drag to move · drag edges to resize · 5-minute slots
+          {phase === 'expired' && ' · finish the current decision first'}
+        </span>
+        <label className="flex items-center gap-1.5">
+          day window
+          <input
+            type="time"
+            value={settings.dayStartsAt}
+            onChange={(e) => e.target.value && void saveSettings({ dayStartsAt: e.target.value })}
+            className="rounded-md border border-edge bg-field px-1.5 py-1 text-xs text-muted outline-none focus:border-edge-strong"
+            title="Start of your day — the calendar opens here; roll-over lands here"
+          />
+          –
+          <input
+            type="time"
+            value={settings.dayEndsAt}
+            onChange={(e) => e.target.value && void saveSettings({ dayEndsAt: e.target.value })}
+            className="rounded-md border border-edge bg-field px-1.5 py-1 text-xs text-muted outline-none focus:border-edge-strong"
+            title="End of your day — pushed tasks that cross this roll to tomorrow"
+          />
+        </label>
+      </div>
+
+      <div className="ka-calendar rounded-xl border border-edge bg-panel p-2">
+        <FullCalendar
+          plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
+          initialView="timeGridDay"
+          headerToolbar={{
+            left: 'prev,next today',
+            center: 'title',
+            right: 'timeGridDay,timeGridWeek,dayGridMonth',
+          }}
+          buttonText={{ today: 'Today', day: 'Day', week: 'Week', month: 'Month' }}
+          events={events}
+          editable
+          droppable
+          nowIndicator
+          height="66vh"
+          slotDuration="00:05:00"
+          snapDuration="00:05:00"
+          slotLabelInterval="01:00"
+          scrollTime={settings.dayStartsAt}
+          businessHours={{
+            daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+            startTime: settings.dayStartsAt,
+            endTime: settings.dayEndsAt,
+          }}
+          views={{
+            dayGridMonth: { eventDurationEditable: false },
+          }}
+          eventDrop={(info) => {
+            const start = info.event.start;
+            if (!start) return info.revert();
+            requestPlaceAt(info.event.id, formatISO(start), () => info.revert());
+          }}
+          eventResize={(info) => {
+            const { start, end } = info.event;
+            if (!start || !end) return info.revert();
+            requestResize(info.event.id, roundDuration(differenceInMinutes(end, start)), () =>
+              info.revert(),
+            );
+          }}
+          drop={(info) => {
+            const taskId = info.draggedEl.getAttribute('data-task-id');
+            if (!taskId) return;
+            // Month cells give a date at 00:00 — put those at the day start.
+            const start = info.allDay
+              ? `${formatISO(info.date, { representation: 'date' })}T${settings.dayStartsAt}:00`
+              : formatISO(info.date);
+            requestPlaceAt(taskId, start);
+          }}
+          eventClick={(info) => {
+            const task = tasks.find((t) => t.id === info.event.id);
+            if (!task || task.status !== 'pending') return;
+            if (window.confirm(`Send "${task.title}" back to the backlog?`)) {
+              requestUnschedule(task.id);
+            }
+          }}
+        />
+      </div>
+
+      <section aria-label="Unscheduled tasks">
+        <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-faint">
+          Backlog — drag onto the calendar ({backlog.length})
+        </h3>
+        {backlog.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-edge px-3 py-3 text-center text-xs text-faint">
+            Nothing unscheduled. Add a task without a start time and it lands here.
+          </p>
+        ) : (
+          <ul ref={backlogRef} className="flex flex-wrap gap-1.5">
+            {backlog.map((t) => (
+              <BacklogItem key={t.id} task={t} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

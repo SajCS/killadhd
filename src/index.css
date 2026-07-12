@@ -53,3 +53,56 @@ html,
 body {
   background: transparent;
 }
+
+/* FullCalendar theming: map its variables onto the app's theme tokens so the
+   calendar follows light/dark automatically. */
+.ka-calendar {
+  --fc-border-color: var(--edge);
+  --fc-page-bg-color: var(--panel);
+  --fc-neutral-bg-color: var(--raised);
+  --fc-today-bg-color: color-mix(in oklab, var(--primary) 7%, transparent);
+  --fc-now-indicator-color: #ef4444;
+  --fc-button-bg-color: var(--field);
+  --fc-button-border-color: var(--edge);
+  --fc-button-text-color: var(--body-text);
+  --fc-button-hover-bg-color: var(--raised);
+  --fc-button-hover-border-color: var(--edge-strong);
+  --fc-button-active-bg-color: var(--raised);
+  --fc-button-active-border-color: var(--edge-strong);
+  --fc-non-business-color: color-mix(in oklab, var(--body-text) 5%, transparent);
+  --fc-event-text-color: #ffffff;
+  color: var(--body-text);
+  font-size: 0.8rem;
+}
+.ka-calendar .fc-toolbar-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.ka-calendar .fc-button {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.6rem;
+}
+/* 5-minute slot rows, kept short so a day stays scrollable, with hour lines. */
+.ka-calendar .fc-timegrid-slot {
+  height: 0.45em;
+  border-bottom: 0;
+}
+.ka-calendar .fc-timegrid-slot-minor {
+  border-top-style: none;
+}
+
+/* Task state styling on calendar blocks (§5.1). */
+.ka-event {
+  font-size: 0.7rem;
+  line-height: 1.15;
+}
+.ka-completed {
+  opacity: 0.45;
+}
+.ka-completed .fc-event-title {
+  text-decoration: line-through;
+}
+.ka-active {
+  outline: 2px solid var(--body-text);
+  outline-offset: 1px;
+}
