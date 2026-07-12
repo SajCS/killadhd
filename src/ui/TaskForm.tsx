@@ -10,6 +10,7 @@ export function TaskForm() {
   const [duration, setDuration] = useState(25);
   const [quadrant, setQuadrant] = useState<Quadrant>('urgent-important');
   const [notes, setNotes] = useState('');
+  const [doneBy, setDoneBy] = useState('');
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -20,9 +21,11 @@ export function TaskForm() {
       notes: notes.trim() || undefined,
       durationMinutes: duration,
       quadrant,
+      doneByLatest: doneBy ? new Date(doneBy).toISOString() : undefined,
     });
     setTitle('');
     setNotes('');
+    setDoneBy('');
   }
 
   return (
@@ -69,6 +72,15 @@ export function TaskForm() {
           placeholder="Notes (optional)"
           className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-zinc-500"
         />
+        <label className="flex items-center gap-1.5 text-xs text-zinc-500">
+          due by
+          <input
+            type="datetime-local"
+            value={doneBy}
+            onChange={(e) => setDoneBy(e.target.value)}
+            className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-zinc-300 outline-none focus:border-zinc-500 [color-scheme:dark]"
+          />
+        </label>
         <button
           type="submit"
           disabled={!title.trim() || duration <= 0}
