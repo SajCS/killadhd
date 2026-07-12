@@ -101,7 +101,14 @@ describe('enforcement loop (§7.1)', () => {
     useTaskStore.setState({
       tasks: [
         seedTask({ id: 'a', durationMinutes: 10, sortOrder: 1 }),
-        seedTask({ id: 'b', durationMinutes: 20, sortOrder: 2 }),
+        seedTask({
+          id: 'b',
+          durationMinutes: 20,
+          sortOrder: 2,
+          // Scheduled right after a — the extension will collide with it.
+          scheduledStart: new Date(T0 + 10 * MIN).toISOString(),
+          scheduledEnd: new Date(T0 + 30 * MIN).toISOString(),
+        }),
       ],
     });
     await useTimerStore.getState().start('a', T0);

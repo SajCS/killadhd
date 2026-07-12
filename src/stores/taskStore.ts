@@ -1,11 +1,17 @@
 /**
  * Task + settings store. Owns the task list, persists every mutation through
  * the db layer, and delegates all scheduling maths to the pure logic modules.
+ *
+ * Scheduling model (Phase 2.5, DESIGN_CALENDAR.md): tasks without a start
+ * live in the backlog; explicit placements (drag, create-with-time, Start
+ * now) flow through the pure placement engine and are applied here via
+ * `applyPlacement`, which also records a one-level undo (§9.8).
  */
 import { create } from 'zustand';
 import { getDb } from '../db/database';
 import { escalate } from '../logic/priority';
 import { planSchedule, reschedule } from '../logic/scheduler';
+import type { DayWindow, PlacementResult } from '../logic/scheduler';
 import type { Quadrant, Settings, Task } from '../types';
 import { DEFAULT_SETTINGS, newTask } from '../types';
 
@@ -21,6 +27,8 @@ interface TaskState {
   tasks: Task[];
   settings: Settings;
   loaded: boolean;
+  /** Snapshot taken before the last placement, for "Undo last change". */
+  undoSnapshot: Task[] | null;
 
   hydrate(): Promise<void>;
   addTask(draft: TaskDraft): Promise<Task>;
@@ -30,13 +38,25 @@ interface TaskState {
   pushBack(fromTaskId: string, deltaMinutes: number): Promise<void>;
   /** Re-lay out the plan from now, rolling overflow past day-end to tomorrow. */
   replan(now?: Date): Promise<void>;
-  /** Push a task to tomorrow explicitly (counts towards escalation). */
+  /**
+   * Apply a computed placement (drag / Start now / resize / create-with-time).
+   * Confirmation for conflict-driven moves happens BEFORE calling this.
+   */
+  applyPlacement(result: PlacementResult, opts?: { undoable?: boolean }): Promise<void>;
+  /** Restore the schedule as it was before the last placement (§9.8). */
+  undoLastReschedule(): Promise<void>;
+  /** Take a task off the board: push to tomorrow's backlog (counts towards escalation). */
   deferTask(id: string): Promise<void>;
   /** Run the §7.5 escalation pass (called periodically and on focus). */
   runEscalation(now?: Date): Promise<void>;
   saveSettings(patch: Partial<Settings>): Promise<void>;
   /** Replace the whole task list (used by Phase 2+ pure-logic passes). */
   applyTasks(tasks: Task[]): Promise<void>;
+}
+
+/** The daily active window from settings, for the placement engine. */
+export function dayWindowOf(settings: Settings): DayWindow {
+  return { dayStartsAt: settings.dayStartsAt, dayEndsAt: settings.dayEndsAt };
 }
 
 async function persistChanged(before: Task[], after: Task[]): Promise<void> {
@@ -51,13 +71,13 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   tasks: [],
   settings: DEFAULT_SETTINGS,
   loaded: false,
+  undoSnapshot: null,
 
   async hydrate() {
     const db = await getDb();
     const [tasks, settings] = await Promise.all([db.loadTasks(), db.loadSettings()]);
     set({ tasks, settings, loaded: true });
     await get().runEscalation();
-    await get().replan();
   },
 
   async addTask(draft) {
@@ -67,7 +87,6 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     set({ tasks: [...tasks, task] });
     const db = await getDb();
     await db.upsertTask(task);
-    await get().replan();
     return task;
   },
 
@@ -99,15 +118,35 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     await persistChanged(before, after);
   },
 
+  async applyPlacement(result, opts = {}) {
+    const before = get().tasks;
+    set({
+      tasks: result.tasks,
+      undoSnapshot: opts.undoable === false ? get().undoSnapshot : before,
+    });
+    await persistChanged(before, result.tasks);
+  },
+
+  async undoLastReschedule() {
+    const snapshot = get().undoSnapshot;
+    if (!snapshot) return;
+    const before = get().tasks;
+    // Tasks created/deleted since the snapshot keep their current state.
+    const restored = before.map((t) => snapshot.find((s) => s.id === t.id) ?? t);
+    set({ tasks: restored, undoSnapshot: null });
+    await persistChanged(before, restored);
+  },
+
   async deferTask(id) {
     const task = get().tasks.find((t) => t.id === id);
     if (!task || task.status === 'completed' || task.status === 'active') return;
     await get().updateTask(id, {
       status: 'deferred',
       deferralCount: task.deferralCount + 1,
+      scheduledStart: undefined,
+      scheduledEnd: undefined,
     });
     await get().runEscalation();
-    await get().replan();
   },
 
   async runEscalation(now = new Date()) {

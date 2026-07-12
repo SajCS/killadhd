@@ -25,7 +25,7 @@ async function demandAttention() {
 const ESCALATION_CHECK_MS = 15 * 60_000;
 
 function App() {
-  const { hydrate, loaded, runEscalation, saveSettings, replan } = useTaskStore();
+  const { hydrate, loaded, runEscalation, saveSettings } = useTaskStore();
   const tasks = useTaskStore((s) => s.tasks);
   const settings = useTaskStore((s) => s.settings);
   const phase = useTimerStore((s) => s.phase);
@@ -107,7 +107,7 @@ function App() {
                 value={settings.dayStartsAt}
                 onChange={(e) => {
                   if (!e.target.value) return;
-                  void saveSettings({ dayStartsAt: e.target.value }).then(() => replan());
+                  void saveSettings({ dayStartsAt: e.target.value });
                 }}
                 className="rounded-md border border-zinc-800 bg-zinc-950 px-1.5 py-1 text-xs text-zinc-300 outline-none focus:border-zinc-600 [color-scheme:dark]"
                 title="Start of your day — roll-over lands here tomorrow"
@@ -118,7 +118,7 @@ function App() {
                 value={settings.dayEndsAt}
                 onChange={(e) => {
                   if (!e.target.value) return;
-                  void saveSettings({ dayEndsAt: e.target.value }).then(() => replan());
+                  void saveSettings({ dayEndsAt: e.target.value });
                 }}
                 className="rounded-md border border-zinc-800 bg-zinc-950 px-1.5 py-1 text-xs text-zinc-300 outline-none focus:border-zinc-600 [color-scheme:dark]"
                 title="End-of-day boundary — overflow rolls to tomorrow"

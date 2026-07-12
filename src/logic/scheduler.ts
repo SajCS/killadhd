@@ -368,6 +368,24 @@ export function startNowPlacement(
   return cascadeFrom(tasks, anchor, window);
 }
 
+/**
+ * Extension push-back (§7.2 driven through the cascade): the active task's
+ * block grows to `newEnd`; whatever it now overlaps snaps to the next
+ * 5-minute block after it.
+ */
+export function extendPlacement(
+  tasks: Task[],
+  taskId: string,
+  newEnd: Date,
+  window: DayWindow,
+): PlacementResult {
+  const task = tasks.find((t) => t.id === taskId);
+  if (!task || !task.scheduledStart) return { tasks: tasks.slice(), moves: [] };
+
+  const anchor: Task = { ...task, scheduledEnd: formatISO(newEnd) };
+  return cascadeFrom(tasks, anchor, window);
+}
+
 export interface DeadlineConflict {
   taskId: string;
   title: string;

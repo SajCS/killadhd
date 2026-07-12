@@ -8,8 +8,8 @@
  * accept `now` for testability.
  */
 import { create } from 'zustand';
-import { remainingMinutes } from '../logic/scheduler';
-import { useTaskStore } from './taskStore';
+import { extendPlacement, remainingMinutes, startNowPlacement } from '../logic/scheduler';
+import { dayWindowOf, useTaskStore } from './taskStore';
 
 export type TimerPhase = 'idle' | 'running' | 'expired';
 
@@ -52,13 +52,16 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     if (phase === 'expired') return; // the dialog demands a decision first
     if (phase === 'running' && activeTaskId) await stop(now);
 
-    const { tasks, updateTask, replan } = useTaskStore.getState();
+    const { tasks, settings, updateTask, applyPlacement } = useTaskStore.getState();
     const task = tasks.find((t) => t.id === taskId);
     if (!task || task.status === 'completed') return;
 
+    // Start now (§4.4): schedule at the current minute and push whatever it
+    // overlaps. Conflict confirmation happens in the UI before this call.
     const remainingMs = remainingMinutes(task) * 60_000;
+    const placement = startNowPlacement(tasks, taskId, new Date(now), dayWindowOf(settings));
+    await applyPlacement(placement, { undoable: false });
     await updateTask(taskId, { status: 'active' });
-    await replan(new Date(now));
     set({
       phase: 'running',
       activeTaskId: taskId,
@@ -90,16 +93,22 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     const { phase, activeTaskId } = get();
     if (phase !== 'expired' || activeTaskId === null || minutes <= 0) return;
 
-    const { tasks, updateTask, pushBack, replan } = useTaskStore.getState();
+    const { tasks, settings, updateTask, applyPlacement } = useTaskStore.getState();
     const task = tasks.find((t) => t.id === activeTaskId);
     if (!task) return;
 
     await updateTask(activeTaskId, {
       extensionsMinutes: task.extensionsMinutes + minutes,
     });
-    // Everything after the active task moves later by the granted time.
-    await pushBack(activeTaskId, minutes);
-    await replan(new Date(now));
+    // The active block grows to the new expiry; whatever it now overlaps
+    // snaps to the next 5-minute slot after it (§4.3).
+    const placement = extendPlacement(
+      useTaskStore.getState().tasks,
+      activeTaskId,
+      new Date(now + minutes * 60_000),
+      dayWindowOf(settings),
+    );
+    await applyPlacement(placement, { undoable: false });
 
     set({
       phase: 'running',
@@ -116,12 +125,11 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     if (segmentStartedAt !== null) {
       await accumulateElapsed(activeTaskId, segmentStartedAt, now);
     }
-    const { updateTask, replan } = useTaskStore.getState();
+    const { updateTask } = useTaskStore.getState();
     await updateTask(activeTaskId, {
       status: 'completed',
       completedAt: new Date(now).toISOString(),
     });
-    await replan(new Date(now));
     set({ phase: 'idle', activeTaskId: null, endsAt: null, segmentStartedAt: null, remainingMs: 0 });
   },
 
