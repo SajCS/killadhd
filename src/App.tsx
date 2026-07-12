@@ -9,6 +9,7 @@ import { ConfirmMoveDialog } from './ui/ConfirmMoveDialog';
 import { DeadlineConflictDialog } from './ui/DeadlineConflictDialog';
 import { UndoBar } from './ui/UndoBar';
 import { EnforcementDialog } from './ui/EnforcementDialog';
+import { GuidanceFooter } from './ui/GuidanceFooter';
 import { SuggestionsDialog } from './ui/SuggestionsDialog';
 import { TaskForm } from './ui/TaskForm';
 import { TaskList } from './ui/TaskList';
@@ -31,6 +32,7 @@ const ESCALATION_CHECK_MS = 15 * 60_000;
 function App() {
   const { hydrate, loaded, runEscalation, saveSettings } = useTaskStore();
   const [view, setView] = useState<'list' | 'calendar'>('list');
+  const [trackerPinned, setTrackerPinned] = useState(false);
   const tasks = useTaskStore((s) => s.tasks);
   const settings = useTaskStore((s) => s.settings);
   const phase = useTimerStore((s) => s.phase);
@@ -101,9 +103,10 @@ function App() {
     });
   }, [tasks, phase, activeTaskId, remainingMs, settings.widgetPinned]);
 
-  // The widget appears when work starts.
+  // The tracker appears when work starts; keep the button label in sync.
   useEffect(() => {
     if (phase === 'running') void showWidget();
+    void isWidgetVisible().then(setTrackerPinned);
   }, [phase]);
 
   return (
@@ -147,13 +150,17 @@ function App() {
             </button>
             <button
               onClick={() =>
-                void (async () =>
-                  (await isWidgetVisible()) ? hideWidget() : showWidget())()
+                void (async () => {
+                  const visible = await isWidgetVisible();
+                  if (visible) await hideWidget();
+                  else await showWidget();
+                  setTrackerPinned(!visible);
+                })()
               }
               className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised hover:text-body"
-              title="Toggle the floating current-task widget"
+              title="The tracker is a small window that floats on top of other apps, showing your current task and its timer"
             >
-              Widget
+              {trackerPinned ? '📌 Unpin Tracker' : '📌 Pin Tracker to Screen'}
             </button>
             <span className="text-xs text-faint">local · enforcing · yours</span>
           </div>
@@ -190,6 +197,8 @@ function App() {
         ) : (
           <p className="py-6 text-center text-sm text-faint">Loading…</p>
         )}
+
+        <GuidanceFooter />
       </div>
 
       <SuggestionsDialog />

@@ -1,0 +1,61 @@
+/**
+ * Guidance links (DESIGN_CALENDAR.md §8): a small, unobtrusive footer with
+ * the User Guide, a short "How KillADHD works" explainer, the repo /
+ * report-an-issue link, and a supportive pointer to external ADHD resources.
+ */
+import { useState } from 'react';
+
+const REPO_URL = 'https://github.com/SajCS/killadhd';
+const GUIDE_URL = `${REPO_URL}/blob/main/USER_GUIDE.md`;
+const ISSUES_URL = `${REPO_URL}/issues`;
+
+const linkClass = 'underline decoration-dotted underline-offset-2 transition hover:text-body';
+
+export function GuidanceFooter() {
+  const [explainerOpen, setExplainerOpen] = useState(false);
+
+  return (
+    <footer className="border-t border-edge pt-3 text-xs text-faint">
+      <nav aria-label="Help and guidance" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <a href={GUIDE_URL} target="_blank" rel="noreferrer" className={linkClass}>
+          User Guide
+        </a>
+        <button
+          onClick={() => setExplainerOpen((o) => !o)}
+          className={linkClass}
+          aria-expanded={explainerOpen}
+        >
+          How KillADHD works
+        </button>
+        <a href={REPO_URL} target="_blank" rel="noreferrer" className={linkClass}>
+          Source code
+        </a>
+        <a href={ISSUES_URL} target="_blank" rel="noreferrer" className={linkClass}>
+          Report an issue
+        </a>
+      </nav>
+
+      {explainerOpen && (
+        <div className="mt-2 space-y-1.5 rounded-lg border border-edge bg-panel p-3 leading-relaxed">
+          <p>
+            Every task gets a <strong className="text-muted">duration</strong>. Start one and a
+            timer runs — in the app and in the floating tracker. When it expires, KillADHD asks
+            for one small decision: <strong className="text-muted">done, or more time?</strong>{' '}
+            Adding time pushes the rest of your day back, so the plan always reflects reality —
+            nothing is quietly ignored.
+          </p>
+          <p>
+            Schedule tasks on the calendar (or don't — the backlog is fine). Anything a move
+            would displace snaps to the next 5-minute block, and you're always asked before
+            other tasks are moved.
+          </p>
+          <p className="text-faint">
+            KillADHD is a tool, not treatment. If ADHD is weighing on you, organisations such as
+            CHADD (chadd.org) and ADDA (add.org) offer evidence-based information and support —
+            and a clinician can help you find what works for you.
+          </p>
+        </div>
+      )}
+    </footer>
+  );
+}
