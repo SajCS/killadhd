@@ -25,7 +25,7 @@ async function demandAttention() {
 const ESCALATION_CHECK_MS = 15 * 60_000;
 
 function App() {
-  const { hydrate, loaded, runEscalation } = useTaskStore();
+  const { hydrate, loaded, runEscalation, saveSettings, replan } = useTaskStore();
   const tasks = useTaskStore((s) => s.tasks);
   const settings = useTaskStore((s) => s.settings);
   const phase = useTimerStore((s) => s.phase);
@@ -100,6 +100,19 @@ function App() {
         <header className="flex items-baseline justify-between">
           <h1 className="text-lg font-semibold tracking-tight">KillADHD</h1>
           <div className="flex items-center gap-3">
+            <label className="flex items-center gap-1.5 text-xs text-zinc-500">
+              day ends
+              <input
+                type="time"
+                value={settings.dayEndsAt}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  void saveSettings({ dayEndsAt: e.target.value }).then(() => replan());
+                }}
+                className="rounded-md border border-zinc-800 bg-zinc-950 px-1.5 py-1 text-xs text-zinc-300 outline-none focus:border-zinc-600 [color-scheme:dark]"
+                title="End-of-day boundary — overflow rolls to tomorrow"
+              />
+            </label>
             <button
               onClick={() =>
                 void (async () =>
