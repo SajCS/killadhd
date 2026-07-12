@@ -13,10 +13,10 @@ import type { Task } from '../types';
 
 function Row({ task, right }: { task: Task; right?: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2">
+    <li className="flex items-center gap-2 rounded-lg border border-edge bg-field px-3 py-2">
       <span className={`h-2 w-2 shrink-0 rounded-full ${QUADRANT_META[task.quadrant].dot}`} />
-      <p className="min-w-0 flex-1 truncate text-sm text-zinc-200">{task.title}</p>
-      <span className="text-xs text-zinc-500">{formatMinutes(task.durationMinutes)}</span>
+      <p className="min-w-0 flex-1 truncate text-sm text-body">{task.title}</p>
+      <span className="text-xs text-faint">{formatMinutes(task.durationMinutes)}</span>
       {right}
     </li>
   );
@@ -44,8 +44,8 @@ export function SuggestionsDialog() {
   if (!open) {
     if (signature === dismissed) return null;
     return (
-      <div className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-full max-w-md items-center gap-3 rounded-xl border border-blue-500/40 bg-zinc-900 px-4 py-3 shadow-xl">
-        <p className="min-w-0 flex-1 text-sm text-zinc-300">
+      <div className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-full max-w-md items-center gap-3 rounded-xl border border-blue-500/40 bg-panel px-4 py-3 shadow-xl">
+        <p className="min-w-0 flex-1 text-sm text-muted">
           Your day is over-full — {plan.defer.length + plan.conflicts.length} task
           {plan.defer.length + plan.conflicts.length === 1 ? '' : 's'} won't fit before{' '}
           {dayEndsAt}.
@@ -61,7 +61,7 @@ export function SuggestionsDialog() {
         </button>
         <button
           onClick={() => setDismissed(signature)}
-          className="shrink-0 rounded-lg px-2 py-1.5 text-xs text-zinc-500 transition hover:text-zinc-300"
+          className="shrink-0 rounded-lg px-2 py-1.5 text-xs text-faint transition hover:text-muted"
         >
           Ignore
         </button>
@@ -91,17 +91,17 @@ export function SuggestionsDialog() {
       aria-label="Day plan suggestions"
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/70"
     >
-      <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-blue-500/40 bg-zinc-900 p-6 shadow-2xl">
+      <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-blue-500/40 bg-panel p-6 shadow-2xl">
         <p className="text-xs font-semibold uppercase tracking-widest text-blue-400">
           Suggested plan
         </p>
-        <h2 className="mt-1 text-lg font-semibold text-zinc-50">
+        <h2 className="mt-1 text-lg font-semibold text-body">
           {formatMinutes(plan.availableMinutes)} left before {dayEndsAt}
         </h2>
 
         {plan.keep.length > 0 && (
           <section className="mt-4">
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-faint">
               Keep today
             </h3>
             <ul className="space-y-1.5">
@@ -114,7 +114,7 @@ export function SuggestionsDialog() {
 
         {plan.defer.length > 0 && (
           <section className="mt-4">
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-faint">
               Defer to tomorrow (untick to keep)
             </h3>
             <ul className="space-y-1.5">
@@ -139,7 +139,7 @@ export function SuggestionsDialog() {
 
         {plan.conflicts.length > 0 && (
           <section className="mt-4">
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-red-400">
+            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
               Can't fit and can't wait — decide yourself
             </h3>
             <ul className="space-y-1.5">
@@ -147,11 +147,11 @@ export function SuggestionsDialog() {
                 <Row
                   key={t.id}
                   task={t}
-                  right={<span className="text-[10px] font-semibold uppercase text-red-400">deadline</span>}
+                  right={<span className="text-[10px] font-semibold uppercase text-red-600 dark:text-red-400">deadline</span>}
                 />
               ))}
             </ul>
-            <p className="mt-1.5 text-xs text-zinc-500">
+            <p className="mt-1.5 text-xs text-faint">
               These would miss their deadline even tomorrow. Shorten, reprioritise, or accept the slip.
             </p>
           </section>
@@ -170,7 +170,7 @@ export function SuggestionsDialog() {
               setOpen(false);
               setDismissed(signature);
             }}
-            className="rounded-xl border border-zinc-700 px-4 py-2.5 text-sm text-zinc-300 transition hover:bg-zinc-800"
+            className="rounded-xl border border-edge px-4 py-2.5 text-sm text-muted transition hover:bg-raised"
           >
             Not now
           </button>

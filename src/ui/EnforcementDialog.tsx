@@ -28,10 +28,10 @@ export function EnforcementDialog() {
       aria-label="Time is up"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
     >
-      <div className="w-full max-w-md rounded-2xl border border-red-500/50 bg-zinc-900 p-6 shadow-2xl">
-        <p className="text-xs font-semibold uppercase tracking-widest text-red-400">Time's up</p>
-        <h2 className="mt-1 text-xl font-semibold text-zinc-50">{task.title}</h2>
-        <p className="mt-1 text-sm text-zinc-400">
+      <div className="w-full max-w-md rounded-2xl border border-red-500/50 bg-panel p-6 shadow-2xl">
+        <p className="text-xs font-semibold uppercase tracking-widest text-red-600 dark:text-red-400">Time's up</p>
+        <h2 className="mt-1 text-xl font-semibold text-body">{task.title}</h2>
+        <p className="mt-1 text-sm text-muted">
           {formatMinutes(task.elapsedMinutes)} spent
           {task.extensionsMinutes > 0 &&
             ` (including ${formatMinutes(task.extensionsMinutes)} extra)`}
@@ -50,7 +50,7 @@ export function EnforcementDialog() {
             <button
               key={m}
               onClick={() => void extend(m)}
-              className="rounded-xl border border-zinc-700 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-zinc-800"
+              className="rounded-xl border border-edge py-2.5 text-sm font-medium text-body transition hover:bg-raised"
             >
               +{m} min
             </button>
@@ -73,18 +73,18 @@ export function EnforcementDialog() {
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             placeholder="Custom minutes"
-            className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+            className="min-w-0 flex-1 rounded-xl border border-edge bg-field px-3 py-2 text-sm outline-none focus:border-edge-strong"
           />
           <button
             type="submit"
             disabled={!customValid}
-            className="rounded-xl border border-zinc-700 px-4 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-40"
+            className="rounded-xl border border-edge px-4 py-2 text-sm text-body transition hover:bg-raised disabled:opacity-40"
           >
             Add
           </button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-zinc-600">
+        <p className="mt-4 text-center text-xs text-faint">
           Adding time pushes the rest of your day back.
         </p>
       </div>

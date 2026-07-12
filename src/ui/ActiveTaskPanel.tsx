@@ -9,7 +9,7 @@ export function ActiveTaskPanel() {
 
   if (!task || phase === 'idle') {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-6 text-center text-sm text-zinc-500">
+      <div className="rounded-xl border border-edge bg-panel p-6 text-center text-sm text-faint">
         No active task — pick one from the list and hit Start.
       </div>
     );
@@ -20,18 +20,18 @@ export function ActiveTaskPanel() {
   const progress = totalMs > 0 ? Math.min(1 - remainingMs / totalMs, 1) : 1;
 
   return (
-    <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-6">
+    <div className="rounded-xl border border-edge bg-panel p-6">
       <div className="flex items-center gap-2">
         <span className={`h-2.5 w-2.5 rounded-full ${meta.dot}`} />
-        <span className="text-xs uppercase tracking-wider text-zinc-500">{meta.label}</span>
+        <span className="text-xs uppercase tracking-wider text-faint">{meta.label}</span>
       </div>
-      <p className="mt-1 truncate text-lg font-medium text-zinc-100">{task.title}</p>
+      <p className="mt-1 truncate text-lg font-medium text-body">{task.title}</p>
 
-      <p className="mt-4 text-center font-mono text-6xl font-semibold tabular-nums text-zinc-50">
+      <p className="mt-4 text-center font-mono text-6xl font-semibold tabular-nums text-body">
         {formatCountdown(remainingMs)}
       </p>
 
-      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-zinc-800">
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-raised">
         <div
           className={`h-full ${meta.dot} transition-[width] duration-1000 ease-linear`}
           style={{ width: `${progress * 100}%` }}
@@ -47,7 +47,7 @@ export function ActiveTaskPanel() {
         </button>
         <button
           onClick={() => void stop()}
-          className="rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 transition hover:bg-zinc-800"
+          className="rounded-lg border border-edge px-4 py-2 text-sm text-muted transition hover:bg-raised"
         >
           Pause
         </button>

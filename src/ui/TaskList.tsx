@@ -30,7 +30,7 @@ function TaskItem({ task }: { task: Task }) {
   return (
     <li
       className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 ${
-        isActive ? 'border-zinc-500 bg-zinc-800/70' : 'border-zinc-800 bg-zinc-900'
+        isActive ? 'border-edge-strong bg-raised' : 'border-edge bg-panel'
       }`}
     >
       <span
@@ -38,23 +38,23 @@ function TaskItem({ task }: { task: Task }) {
         title={`${meta.label} — ${meta.help}`}
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-zinc-100">
+        <p className="truncate text-sm text-body">
           {task.title}
           {task.escalated && (
             <span
-              className="ml-2 rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-400"
+              className="ml-2 rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-600 dark:text-red-400"
               title={`Escalated from “${QUADRANT_META[task.originalQuadrant].label}” — deadline approaching`}
             >
               escalated
             </span>
           )}
         </p>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-faint">
           {formatMinutes(task.durationMinutes)}
           {task.extensionsMinutes > 0 && ` +${formatMinutes(task.extensionsMinutes)}`}
           {schedule && <span className="ml-2">{schedule}</span>}
           {task.doneByLatest && (
-            <span className="ml-2 text-zinc-400">
+            <span className="ml-2 text-muted">
               due {format(parseISO(task.doneByLatest), 'EEE HH:mm')}
             </span>
           )}
@@ -66,14 +66,14 @@ function TaskItem({ task }: { task: Task }) {
             onClick={() => requestStartNow(task.id)}
             disabled={phase === 'expired'}
             title="Start this task now — anything it overlaps is pushed back (you'll be asked first)"
-            className="rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-900 transition hover:bg-white disabled:opacity-40"
+            className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-contrast transition hover:opacity-90 disabled:opacity-40"
           >
             Start now
           </button>
           {task.status === 'pending' && (
             <button
               onClick={() => void deferTask(task.id)}
-              className="rounded-md border border-zinc-700 px-2 py-1 text-xs text-zinc-400 transition hover:bg-zinc-800"
+              className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised"
               title="Push to tomorrow"
             >
               Defer
@@ -84,7 +84,7 @@ function TaskItem({ task }: { task: Task }) {
       <button
         onClick={() => void removeTask(task.id)}
         disabled={isActive}
-        className="rounded-md px-2 py-1 text-xs text-zinc-500 transition hover:text-red-400 disabled:opacity-30"
+        className="rounded-md px-2 py-1 text-xs text-faint transition hover:text-red-600 dark:hover:text-red-400 disabled:opacity-30"
         aria-label={`Delete ${task.title}`}
       >
         ✕
@@ -108,11 +108,11 @@ export function TaskList() {
   return (
     <div className="space-y-4">
       <section>
-        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-faint">
           Today ({today.length})
         </h2>
         {today.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-zinc-800 px-3 py-6 text-center text-sm text-zinc-500">
+          <p className="rounded-lg border border-dashed border-edge px-3 py-6 text-center text-sm text-faint">
             Nothing planned. Add a task above.
           </p>
         ) : (
@@ -126,7 +126,7 @@ export function TaskList() {
 
       {later.length > 0 && (
         <section>
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-faint">
             Later ({later.length})
           </h2>
           <ul className="space-y-1.5">
@@ -139,15 +139,15 @@ export function TaskList() {
 
       {done.length > 0 && (
         <section>
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-faint">
             Done ({done.length})
           </h2>
           <ul className="space-y-1.5">
             {done.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 rounded-lg border border-zinc-800/60 px-3 py-2 opacity-50">
+              <li key={t.id} className="flex items-center gap-3 rounded-lg border border-edge px-3 py-2 opacity-50">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${QUADRANT_META[t.quadrant].dot}`} />
-                <p className="flex-1 truncate text-sm text-zinc-300 line-through">{t.title}</p>
-                <span className="text-xs text-zinc-500">
+                <p className="flex-1 truncate text-sm text-muted line-through">{t.title}</p>
+                <span className="text-xs text-faint">
                   {formatMinutes(t.elapsedMinutes)} spent
                 </span>
               </li>

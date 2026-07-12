@@ -27,11 +27,11 @@ export function DeadlineConflictDialog() {
       aria-label="Deadline conflict"
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/70"
     >
-      <div className="w-full max-w-md rounded-2xl border border-amber-500/50 bg-zinc-900 p-6 shadow-2xl">
-        <p className="text-xs font-semibold uppercase tracking-widest text-amber-400">
+      <div className="w-full max-w-md rounded-2xl border border-amber-500/50 bg-panel p-6 shadow-2xl">
+        <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">
           Deadline conflict
         </p>
-        <h2 className="mt-1 text-lg font-semibold text-zinc-50">
+        <h2 className="mt-1 text-lg font-semibold text-body">
           {conflicts.length === 1
             ? 'A task can no longer meet its deadline'
             : `${conflicts.length} tasks can no longer meet their deadlines`}
@@ -41,17 +41,17 @@ export function DeadlineConflictDialog() {
           {conflicts.map((c) => (
             <li
               key={c.taskId}
-              className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2"
+              className="flex items-center gap-3 rounded-lg border border-edge bg-field px-3 py-2"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-zinc-100">{c.title}</p>
-                <p className="text-xs text-amber-400/90">
+                <p className="truncate text-sm text-body">{c.title}</p>
+                <p className="text-xs text-amber-700 dark:text-amber-600 dark:text-amber-400/90">
                   finishes {formatMinutes(c.overrunMinutes)} past its deadline
                 </p>
               </div>
               <button
                 onClick={() => void deferTask(c.taskId)}
-                className="shrink-0 rounded-md border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800"
+                className="shrink-0 rounded-md border border-edge px-2.5 py-1 text-xs text-muted transition hover:bg-raised"
               >
                 Defer to tomorrow
               </button>
@@ -59,13 +59,13 @@ export function DeadlineConflictDialog() {
           ))}
         </ul>
 
-        <p className="mt-3 text-xs text-zinc-500">
+        <p className="mt-3 text-xs text-faint">
           Reschedule, shorten, or reprioritise these tasks — or defer them and own the slip.
         </p>
 
         <button
           onClick={() => setAcknowledged(signature)}
-          className="mt-4 w-full rounded-xl border border-zinc-700 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-zinc-800"
+          className="mt-4 w-full rounded-xl border border-edge py-2.5 text-sm font-medium text-body transition hover:bg-raised"
         >
           I'll deal with it
         </button>

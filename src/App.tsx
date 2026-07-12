@@ -12,6 +12,7 @@ import { EnforcementDialog } from './ui/EnforcementDialog';
 import { SuggestionsDialog } from './ui/SuggestionsDialog';
 import { TaskForm } from './ui/TaskForm';
 import { TaskList } from './ui/TaskList';
+import { applyTheme, THEME_CYCLE, THEME_LABEL, watchSystemTheme } from './ui/theme';
 import { byPlanOrder } from './logic/scheduler';
 import { emitWidgetState, hideWidget, isWidgetVisible, showWidget } from './widget/widgetSync';
 
@@ -40,6 +41,13 @@ function App() {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  // Theme (§7): apply the persisted choice and follow the OS in system mode.
+  useEffect(() => {
+    if (!loaded) return;
+    applyTheme(settings.theme);
+    return watchSystemTheme(() => useTaskStore.getState().settings.theme);
+  }, [loaded, settings.theme]);
 
   // Drive the enforcement loop off wall-clock time twice a second.
   useEffect(() => {
@@ -99,14 +107,14 @@ function App() {
   }, [phase]);
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100">
+    <main className="min-h-screen bg-surface text-body">
       <div
         className={`mx-auto space-y-4 px-4 py-6 ${view === 'calendar' ? 'max-w-5xl' : 'max-w-2xl'}`}
       >
         <header className="flex items-baseline justify-between">
           <h1 className="text-lg font-semibold tracking-tight">KillADHD</h1>
           <div className="flex items-center gap-3">
-            <label className="flex items-center gap-1.5 text-xs text-zinc-500">
+            <label className="flex items-center gap-1.5 text-xs text-faint">
               day
               <input
                 type="time"
@@ -115,7 +123,7 @@ function App() {
                   if (!e.target.value) return;
                   void saveSettings({ dayStartsAt: e.target.value });
                 }}
-                className="rounded-md border border-zinc-800 bg-zinc-950 px-1.5 py-1 text-xs text-zinc-300 outline-none focus:border-zinc-600 [color-scheme:dark]"
+                className="rounded-md border border-edge bg-field px-1.5 py-1 text-xs text-muted outline-none focus:border-edge-strong [color-scheme:light] dark:[color-scheme:dark]"
                 title="Start of your day — roll-over lands here tomorrow"
               />
               –
@@ -126,21 +134,28 @@ function App() {
                   if (!e.target.value) return;
                   void saveSettings({ dayEndsAt: e.target.value });
                 }}
-                className="rounded-md border border-zinc-800 bg-zinc-950 px-1.5 py-1 text-xs text-zinc-300 outline-none focus:border-zinc-600 [color-scheme:dark]"
+                className="rounded-md border border-edge bg-field px-1.5 py-1 text-xs text-muted outline-none focus:border-edge-strong [color-scheme:light] dark:[color-scheme:dark]"
                 title="End-of-day boundary — overflow rolls to tomorrow"
               />
             </label>
+            <button
+              onClick={() => void saveSettings({ theme: THEME_CYCLE[settings.theme] })}
+              className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised hover:text-body"
+              title="Switch between light, dark, and follow-the-OS themes"
+            >
+              {THEME_LABEL[settings.theme]}
+            </button>
             <button
               onClick={() =>
                 void (async () =>
                   (await isWidgetVisible()) ? hideWidget() : showWidget())()
               }
-              className="rounded-md border border-zinc-800 px-2 py-1 text-xs text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-200"
+              className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised hover:text-body"
               title="Toggle the floating current-task widget"
             >
               Widget
             </button>
-            <span className="text-xs text-zinc-600">local · enforcing · yours</span>
+            <span className="text-xs text-faint">local · enforcing · yours</span>
           </div>
         </header>
 
@@ -156,8 +171,8 @@ function App() {
               onClick={() => setView(v)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                 view === v
-                  ? 'bg-zinc-100 text-zinc-900'
-                  : 'border border-zinc-800 text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+                  ? 'bg-primary text-primary-contrast'
+                  : 'border border-edge text-muted hover:bg-raised hover:text-body'
               }`}
             >
               {v === 'list' ? 'List' : 'Calendar'}
@@ -173,7 +188,7 @@ function App() {
             <CalendarView />
           )
         ) : (
-          <p className="py-6 text-center text-sm text-zinc-600">Loading…</p>
+          <p className="py-6 text-center text-sm text-faint">Loading…</p>
         )}
       </div>
 
