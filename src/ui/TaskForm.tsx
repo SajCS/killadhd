@@ -50,11 +50,14 @@ export function TaskForm() {
   const [startTimeIso, setStartTimeIso] = useState<string | null>(null);
 
   const now = new Date();
-  const days = useMemo(() => pickerDays(now), [now.toDateString()]);
+  const todayKey = now.toDateString(); // recompute pickers when the date flips
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const days = useMemo(() => pickerDays(new Date()), [todayKey]);
   const times = useMemo(
     () =>
-      startDayIso ? pickerTimes(parseISO(startDayIso), now, dayStartsAt, dayEndsAt) : [],
-    [startDayIso, dayStartsAt, dayEndsAt, now.toDateString()],
+      startDayIso ? pickerTimes(parseISO(startDayIso), new Date(), dayStartsAt, dayEndsAt) : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [startDayIso, dayStartsAt, dayEndsAt, todayKey],
   );
 
   function reset() {
