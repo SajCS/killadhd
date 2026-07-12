@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns';
+import { format, isSameDay, parseISO } from 'date-fns';
 import { useTaskStore } from '../stores/taskStore';
 import { useTimerStore } from '../stores/timerStore';
 import { byPlanOrder } from '../logic/scheduler';
@@ -7,11 +7,20 @@ import { formatMinutes, QUADRANT_META } from './quadrant';
 
 function scheduleLabel(task: Task): string | null {
   if (!task.scheduledStart || !task.scheduledEnd) return null;
-  return `${format(parseISO(task.scheduledStart), 'HH:mm')}–${format(parseISO(task.scheduledEnd), 'HH:mm')}`;
+  const start = parseISO(task.scheduledStart);
+  const day = isSameDay(start, new Date()) ? '' : `${format(start, 'EEE')} `;
+  return `${day}${format(start, 'HH:mm')}–${format(parseISO(task.scheduledEnd), 'HH:mm')}`;
+}
+
+function isToday(task: Task): boolean {
+  if (task.status === 'active') return true;
+  if (!task.scheduledStart) return task.status === 'pending';
+  return isSameDay(parseISO(task.scheduledStart), new Date());
 }
 
 function TaskItem({ task }: { task: Task }) {
   const removeTask = useTaskStore((s) => s.removeTask);
+  const deferTask = useTaskStore((s) => s.deferTask);
   const { phase, start } = useTimerStore();
   const meta = QUADRANT_META[task.quadrant];
   const isActive = task.status === 'active';
@@ -48,13 +57,24 @@ function TaskItem({ task }: { task: Task }) {
         </p>
       </div>
       {!isActive && (
-        <button
-          onClick={() => void start(task.id)}
-          disabled={phase === 'expired'}
-          className="rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-900 transition hover:bg-white disabled:opacity-40"
-        >
-          Start
-        </button>
+        <>
+          <button
+            onClick={() => void start(task.id)}
+            disabled={phase === 'expired'}
+            className="rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-900 transition hover:bg-white disabled:opacity-40"
+          >
+            Start
+          </button>
+          {task.status === 'pending' && (
+            <button
+              onClick={() => void deferTask(task.id)}
+              className="rounded-md border border-zinc-700 px-2 py-1 text-xs text-zinc-400 transition hover:bg-zinc-800"
+              title="Push to tomorrow"
+            >
+              Defer
+            </button>
+          )}
+        </>
       )}
       <button
         onClick={() => void removeTask(task.id)}
@@ -68,29 +88,49 @@ function TaskItem({ task }: { task: Task }) {
   );
 }
 
+const byScheduleThenPlan = (a: Task, b: Task) =>
+  (a.scheduledStart ?? '9999').localeCompare(b.scheduledStart ?? '9999') || byPlanOrder(a, b);
+
 export function TaskList() {
   const tasks = useTaskStore((s) => s.tasks);
-  const open = tasks.filter((t) => t.status === 'pending' || t.status === 'active').sort(byPlanOrder);
+  const open = tasks.filter(
+    (t) => t.status === 'pending' || t.status === 'active' || t.status === 'deferred',
+  );
+  const today = open.filter((t) => t.status !== 'deferred' && isToday(t)).sort(byScheduleThenPlan);
+  const later = open.filter((t) => t.status === 'deferred' || !isToday(t)).sort(byScheduleThenPlan);
   const done = tasks.filter((t) => t.status === 'completed');
 
   return (
     <div className="space-y-4">
       <section>
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-          Today ({open.length})
+          Today ({today.length})
         </h2>
-        {open.length === 0 ? (
+        {today.length === 0 ? (
           <p className="rounded-lg border border-dashed border-zinc-800 px-3 py-6 text-center text-sm text-zinc-500">
             Nothing planned. Add a task above.
           </p>
         ) : (
           <ul className="space-y-1.5">
-            {open.map((t) => (
+            {today.map((t) => (
               <TaskItem key={t.id} task={t} />
             ))}
           </ul>
         )}
       </section>
+
+      {later.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            Later ({later.length})
+          </h2>
+          <ul className="space-y-1.5">
+            {later.map((t) => (
+              <TaskItem key={t.id} task={t} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {done.length > 0 && (
         <section>
