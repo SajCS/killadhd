@@ -50,6 +50,18 @@ pub fn run() {
             .build(),
         )?;
       }
+
+      // Re-assert always-on-top for the widget at runtime. Some platforms
+      // (notably Linux/Wayland compositors such as Hyprland) ignore or
+      // reject it; in that case the widget degrades gracefully to a plain
+      // floating window instead of failing the app.
+      use tauri::Manager;
+      if let Some(widget) = app.get_webview_window("widget") {
+        if let Err(err) = widget.set_always_on_top(true) {
+          log::warn!("always-on-top unavailable on this platform, widget will be a normal window: {err}");
+        }
+      }
+
       Ok(())
     })
     .run(tauri::generate_context!())
