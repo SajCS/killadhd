@@ -1,0 +1,139 @@
+/**
+ * Enforcement-loop state machine (DESIGN.md §7.1).
+ *
+ *   idle → running → expired → (Done → idle | +N minutes → running) → …
+ *
+ * The store tracks wall-clock deadlines (endsAt) rather than counting down,
+ * so a suspended webview or a missed interval never loses time. All actions
+ * accept `now` for testability.
+ */
+import { create } from 'zustand';
+import { remainingMinutes } from '../logic/scheduler';
+import { useTaskStore } from './taskStore';
+
+export type TimerPhase = 'idle' | 'running' | 'expired';
+
+interface TimerState {
+  phase: TimerPhase;
+  activeTaskId: string | null;
+  /** Wall-clock ms when the current allotment runs out. */
+  endsAt: number | null;
+  /** Wall-clock ms when the current running segment began (for elapsed accounting). */
+  segmentStartedAt: number | null;
+  /** Updated on every tick so the UI can render a countdown. */
+  remainingMs: number;
+
+  start(taskId: string, now?: number): Promise<void>;
+  tick(now?: number): Promise<void>;
+  /** "Need more time": grant +N minutes and push the rest of the day back. */
+  extend(minutes: number, now?: number): Promise<void>;
+  /** "Done": complete the active task. */
+  completeActive(now?: number): Promise<void>;
+  /** Stop without completing (task returns to pending, elapsed is kept). */
+  stop(now?: number): Promise<void>;
+}
+
+async function accumulateElapsed(taskId: string, segmentStartedAt: number, now: number) {
+  const minutes = Math.max(now - segmentStartedAt, 0) / 60_000;
+  const { tasks, updateTask } = useTaskStore.getState();
+  const task = tasks.find((t) => t.id === taskId);
+  if (task) await updateTask(taskId, { elapsedMinutes: task.elapsedMinutes + minutes });
+}
+
+export const useTimerStore = create<TimerState>((set, get) => ({
+  phase: 'idle',
+  activeTaskId: null,
+  endsAt: null,
+  segmentStartedAt: null,
+  remainingMs: 0,
+
+  async start(taskId, now = Date.now()) {
+    const { phase, activeTaskId, stop } = get();
+    if (phase === 'expired') return; // the dialog demands a decision first
+    if (phase === 'running' && activeTaskId) await stop(now);
+
+    const { tasks, updateTask, replan } = useTaskStore.getState();
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task || task.status === 'completed') return;
+
+    const remainingMs = remainingMinutes(task) * 60_000;
+    await updateTask(taskId, { status: 'active' });
+    await replan(new Date(now));
+    set({
+      phase: 'running',
+      activeTaskId: taskId,
+      endsAt: now + remainingMs,
+      segmentStartedAt: now,
+      remainingMs,
+    });
+    if (remainingMs <= 0) await get().tick(now);
+  },
+
+  async tick(now = Date.now()) {
+    const { phase, endsAt, activeTaskId, segmentStartedAt } = get();
+    if (phase !== 'running' || endsAt === null || activeTaskId === null) return;
+
+    if (now < endsAt) {
+      set({ remainingMs: endsAt - now });
+      return;
+    }
+
+    // Timer reached zero: EXPIRED. Bank the elapsed segment; the alarm and
+    // dialog react to the phase change.
+    set({ phase: 'expired', remainingMs: 0, segmentStartedAt: null });
+    if (segmentStartedAt !== null) {
+      await accumulateElapsed(activeTaskId, segmentStartedAt, Math.min(now, endsAt));
+    }
+  },
+
+  async extend(minutes, now = Date.now()) {
+    const { phase, activeTaskId } = get();
+    if (phase !== 'expired' || activeTaskId === null || minutes <= 0) return;
+
+    const { tasks, updateTask, pushBack, replan } = useTaskStore.getState();
+    const task = tasks.find((t) => t.id === activeTaskId);
+    if (!task) return;
+
+    await updateTask(activeTaskId, {
+      extensionsMinutes: task.extensionsMinutes + minutes,
+    });
+    // Everything after the active task moves later by the granted time.
+    await pushBack(activeTaskId, minutes);
+    await replan(new Date(now));
+
+    set({
+      phase: 'running',
+      endsAt: now + minutes * 60_000,
+      segmentStartedAt: now,
+      remainingMs: minutes * 60_000,
+    });
+  },
+
+  async completeActive(now = Date.now()) {
+    const { activeTaskId, segmentStartedAt } = get();
+    if (activeTaskId === null) return;
+
+    if (segmentStartedAt !== null) {
+      await accumulateElapsed(activeTaskId, segmentStartedAt, now);
+    }
+    const { updateTask, replan } = useTaskStore.getState();
+    await updateTask(activeTaskId, {
+      status: 'completed',
+      completedAt: new Date(now).toISOString(),
+    });
+    await replan(new Date(now));
+    set({ phase: 'idle', activeTaskId: null, endsAt: null, segmentStartedAt: null, remainingMs: 0 });
+  },
+
+  async stop(now = Date.now()) {
+    const { activeTaskId, segmentStartedAt } = get();
+    if (activeTaskId === null) return;
+
+    if (segmentStartedAt !== null) {
+      await accumulateElapsed(activeTaskId, segmentStartedAt, now);
+    }
+    const { updateTask } = useTaskStore.getState();
+    await updateTask(activeTaskId, { status: 'pending' });
+    set({ phase: 'idle', activeTaskId: null, endsAt: null, segmentStartedAt: null, remainingMs: 0 });
+  },
+}));
