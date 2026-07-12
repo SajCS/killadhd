@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+/* The widget window is transparent; each view paints its own background. */
+html,
+body {
+  background: transparent;
+}
