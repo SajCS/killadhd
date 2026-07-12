@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTaskStore } from '../stores/taskStore';
 import type { Quadrant } from '../types';
+import { DurationInput } from './DurationInput';
 import { QUADRANT_META, QUADRANTS } from './quadrant';
 
 export function TaskForm() {
@@ -37,17 +38,7 @@ export function TaskForm() {
           placeholder="What needs doing?"
           className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-zinc-500"
         />
-        <label className="flex items-center gap-1 text-sm text-zinc-400">
-          <input
-            type="number"
-            min={1}
-            max={600}
-            value={duration}
-            onChange={(e) => setDuration(Number(e.target.value))}
-            className="w-16 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-right text-sm outline-none focus:border-zinc-500"
-          />
-          min
-        </label>
+        <DurationInput value={duration} onChange={setDuration} />
       </div>
 
       <div className="flex flex-wrap gap-1.5">
