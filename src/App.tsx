@@ -6,6 +6,7 @@ import { useTimerStore } from './stores/timerStore';
 import { ActiveTaskPanel } from './ui/ActiveTaskPanel';
 import { DeadlineConflictDialog } from './ui/DeadlineConflictDialog';
 import { EnforcementDialog } from './ui/EnforcementDialog';
+import { SuggestionsDialog } from './ui/SuggestionsDialog';
 import { TaskForm } from './ui/TaskForm';
 import { TaskList } from './ui/TaskList';
 import { byPlanOrder } from './logic/scheduler';
@@ -122,6 +123,7 @@ function App() {
         )}
       </div>
 
+      <SuggestionsDialog />
       <DeadlineConflictDialog />
       <EnforcementDialog />
     </main>
