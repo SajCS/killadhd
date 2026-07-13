@@ -160,6 +160,7 @@ export function CalendarView() {
           editable
           droppable
           nowIndicator
+          allDaySlot={false}
           height="66vh"
           slotDuration="00:05:00"
           snapDuration="00:05:00"

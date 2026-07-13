@@ -23,27 +23,67 @@ you to remember to check a list.
 When you add a task you can set:
 
 - **Title** — what the task is.
-- **Duration** — how long you intend to spend on it. This drives the timer.
+- **Duration** — how long you intend to spend on it, entered as hours + minutes
+  (e.g. `1 h 20 m`). This drives the timer. Durations snap to 5-minute steps.
 - **Priority** — which Eisenhower quadrant it belongs to (see below).
+- **Start time** *(optional)* — pick a day and a 5-minute slot right in the form.
+  With a start, the task lands on the calendar; **without one it goes to the
+  backlog**, ready to drag onto the calendar later or start immediately.
 - **Done-by-latest** *(optional)* — a hard deadline. KillADHD will warn you if the
   schedule ever pushes the task past this time.
+- **Start now** — create the task and start its timer in one go.
+
+You never type an end time: it's always **start + duration**, computed for you.
 
 ## Priorities: the Eisenhower quadrants
 
-Every task is placed in one of four quadrants, shown as a colour:
+Every task is placed in one of four quadrants, shown as a colour (hover any
+quadrant label for a reminder of what belongs there):
 
 | Quadrant | Meaning | Colour |
 |---|---|---|
-| Urgent & Important | Do first | Red |
-| Important, not urgent | Schedule it | Blue |
-| Urgent, not important | Do quickly / delegate | Amber |
-| Neither | Consider dropping | Grey |
+| **Do First** | Time-critical and high-impact — before anything else | Red |
+| **Schedule** | High-impact but not time-critical — plan dedicated time | Blue |
+| **Quick / Delegate** | Time-sensitive but low-impact — do fast, batch, or hand off | Amber |
+| **Whenever** | Low urgency, low impact — do when there's slack, or drop | Grey |
 
 As a task's deadline approaches (within 24 hours), KillADHD may **automatically
 escalate** its priority — for example, an *important-but-not-urgent* task becomes
 *urgent-and-important*. When this happens the colour changes and the task is marked
 as escalated, so you know why it moved up. Escalation only ever raises urgency; it
 never lowers it.
+
+## The calendar
+
+Switch between **List** and **Calendar** with the tabs. The calendar has
+**Day**, **Week**, and **Month** views with Prev / Next / Today navigation and a
+red "now" line. Everything works in 5-minute slots.
+
+- **Drag a block** to move a task; **drag its edges** (Day/Week) to change its
+  duration. In Month view, drag a task to another day — its time of day stays.
+- **Backlog**: unscheduled tasks appear under the calendar. Drag one onto the
+  grid, or use its **Auto** (next free slot) / **Now** (start immediately)
+  buttons if you'd rather not drag.
+- **Nothing moves without asking.** If a drop or resize collides with other
+  tasks, a dialog names each affected task and its new time ("Moves to
+  3:25pm") — **Confirm** applies it, **Cancel** snaps everything back. Cascades
+  are summarised ("3 tasks will shift…").
+- **Undo**: after any reschedule, an *Undo last change* bar appears — one click
+  restores the previous schedule.
+- **Day window**: your day's start and end times are editable both in the
+  header and directly above the calendar. Views open at your day start, and
+  pushed tasks that would cross your day end roll over to tomorrow morning.
+- Click a scheduled (not-yet-started) block to send it back to the backlog.
+
+## Start now
+
+**Start now** (on any pending task, in the form, list, or backlog) starts the
+task at the current minute — not rounded — and begins its timer. If the current
+time collides with something you had scheduled, that task is pushed to the
+**next 5-minute block** after your new task ends (started 3:03 for 20 minutes?
+A 3:00 task moves to **3:25**) — always behind a confirmation. Only one task
+runs at a time: starting a second one first asks whether to pause the current
+one (its progress is kept).
 
 ## Working a task: the enforcement loop
 
@@ -58,21 +98,36 @@ never lowers it.
    appears **again**. There's no way to dismiss it without deciding — that's the
    enforcement.
 
-Whenever you add time, every task scheduled **after** the current one shifts later by
-the same amount, so your plan stays realistic.
+Whenever you add time, anything the longer task now collides with is pushed to
+the **next 5-minute block** after it (cascading if needed), so your plan stays
+realistic. Free gaps you left on the calendar are used up first.
 
 ## Deadlines and the end of your day
 
 - **Done-by-latest:** if rescheduling would push a task past its deadline, KillADHD
   raises a conflict and asks you to reschedule, shorten, or reprioritise — it won't
   silently let a deadline slip.
-- **End of day:** set a daily end time (for example, when you go to sleep). If your
-  tasks get pushed past that boundary, the overflow automatically rolls over to the
-  next day.
+- **Day window:** set when your day starts and ends (for example 08:00–23:00).
+  If tasks get pushed past the end boundary, the overflow rolls over to the next
+  day, starting at your day-start time.
 
-## The CurrentTaskView widget
+## Light and dark themes
 
-CurrentTaskView is a small floating window showing the task you're on and its timer.
+Use the **Theme** button in the header to cycle **System → Light → Dark**.
+*System* follows your OS preference automatically. The choice is remembered.
+
+## If you close the app mid-task
+
+Reopen KillADHD and a running timer picks up where the wall clock says it
+should — time that passed while the app was closed counts as spent. If the
+timer ran out while you were away, the decision dialog (*done, or more time?*)
+appears immediately.
+
+## The tracker (CurrentTaskView widget)
+
+The tracker is a small floating window showing the task you're on and its
+timer. Toggle it with **Pin Tracker to Screen / Unpin Tracker** in the header;
+it also appears automatically whenever a task starts.
 
 - It stays **on top of your other applications** so it's always visible.
 - **Drag** it anywhere on screen.
