@@ -2,7 +2,7 @@
  * Duration entry (DESIGN_CALENDAR.md §2.2) as separate hours + minutes
  * fields. Plain text inputs holding what the user typed — no padding, no
  * masking, deletable to empty while editing. The combined duration is
- * committed on blur: digits only, rounded to the 5-minute grid (nearest,
+ * committed on blur: digits only, rounded to the slot grid (15 minutes) (nearest,
  * ties up, minimum one slot).
  */
 import { useRef, useState } from 'react';

@@ -78,7 +78,7 @@ export function GuidanceFooter() {
           </p>
           <p>
             Schedule tasks on the calendar (or don't — the backlog is fine). Anything a move
-            would displace snaps to the next 5-minute block, and you're always asked before
+            would displace snaps to the next 15-minute block, and you're always asked before
             other tasks are moved.
           </p>
           <p className="text-faint">

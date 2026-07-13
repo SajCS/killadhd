@@ -19,7 +19,7 @@ function pickerDays(now: Date): Date[] {
   return Array.from({ length: 7 }, (_, i) => addDays(startOfDay(now), i));
 }
 
-/** 5-minute slot times between the day window bounds (from now, if today). */
+/** Slot-granularity times between the day window bounds (from now, if today). */
 function pickerTimes(day: Date, now: Date, dayStartsAt: string, dayEndsAt: string): Date[] {
   const [sh, sm] = dayStartsAt.split(':').map(Number);
   const [eh, em] = dayEndsAt.split(':').map(Number);
@@ -41,7 +41,7 @@ export function TaskForm() {
   const dayEndsAt = useTaskStore((s) => s.settings.dayEndsAt);
 
   const [title, setTitle] = useState('');
-  const [duration, setDuration] = useState(25);
+  const [duration, setDuration] = useState(30);
   const [quadrant, setQuadrant] = useState<Quadrant>('urgent-important');
   const [notes, setNotes] = useState('');
   const [doneBy, setDoneBy] = useState('');

@@ -2,7 +2,7 @@
 /**
  * Start now + confirm-before-move behaviour (DESIGN_CALENDAR.md §4.3/§4.4,
  * tested per §11): conflicts prompt, cancel aborts the whole action, confirm
- * applies the 5-minute-snapped moves and starts the timer.
+ * applies the 15-minute-snapped moves and starts the timer.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { formatISO, parseISO } from 'date-fns';
@@ -72,7 +72,7 @@ describe('requestStartNow', () => {
     const request = useConfirmStore.getState().request;
     expect(request).not.toBeNull();
     expect(request!.moves).toHaveLength(1);
-    expect(request!.moves[0].toStart).toBe(iso('2026-07-12T15:25:00'));
+    expect(request!.moves[0].toStart).toBe(iso('2026-07-12T15:30:00'));
     expect(useTimerStore.getState().phase).toBe('idle');
     expect(task('scheduled').scheduledStart).toBe(iso('2026-07-12T15:00:00'));
   });
@@ -113,7 +113,7 @@ describe('requestStartNow', () => {
 
     expect(useTimerStore.getState().phase).toBe('running');
     expect(task('started').status).toBe('active');
-    expect(task('scheduled').scheduledStart).toBe(iso('2026-07-12T15:25:00'));
+    expect(task('scheduled').scheduledStart).toBe(iso('2026-07-12T15:30:00'));
   });
 
   it('prompts to pause when another task is already running (§4.4)', async () => {

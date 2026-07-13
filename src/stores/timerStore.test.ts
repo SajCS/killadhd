@@ -118,8 +118,9 @@ describe('enforcement loop (§7.1)', () => {
     await useTimerStore.getState().extend(15, T0 + 10 * MIN);
 
     const bStartAfter = Date.parse(task('b').scheduledStart!);
-    // b now starts when a's extension ends, 15 minutes after its old slot.
-    expect(bStartAfter).toBe(Date.parse(bStartBefore) + 15 * MIN);
+    // a's extension ends at +25min; b snaps to the NEXT 15-minute block
+    // after that (+30min), i.e. 20 minutes later than its old +10min slot.
+    expect(bStartAfter).toBe(Date.parse(bStartBefore) + 20 * MIN);
   });
 
   it('Done completes the task and records partial elapsed time', async () => {

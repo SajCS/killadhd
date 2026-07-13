@@ -148,7 +148,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
       extensionsMinutes: task.extensionsMinutes + minutes,
     });
     // The active block grows to the new expiry; whatever it now overlaps
-    // snaps to the next 5-minute slot after it (§4.3).
+    // snaps to the next 15-minute slot after it (§4.3).
     const placement = extendPlacement(
       useTaskStore.getState().tasks,
       activeTaskId,

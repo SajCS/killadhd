@@ -168,7 +168,7 @@ export function planSchedule(
 // The calendar and the creation form place tasks at explicit times. Unlike
 // planSchedule (which reflows the whole day back-to-back), a placement moves
 // one task and pushes back only the open tasks it now overlaps — each pushed
-// start snapping to the NEXT 5-minute block — cascading while pushed tasks
+// start snapping to the NEXT 15-minute block — cascading while pushed tasks
 // land on later ones. Gaps the user left on the calendar are preserved.
 // ---------------------------------------------------------------------------
 
@@ -203,7 +203,7 @@ function blockMinutes(t: Task): number {
 
 /**
  * Push back every open task the anchor now overlaps (§4.2/§4.3), snapping
- * each pushed start to the next 5-minute block. A pushed block that would
+ * each pushed start to the next 15-minute block. A pushed block that would
  * cross `dayEndsAt` rolls to the next day at `dayStartsAt` (§4.5). The
  * active task is never moved: it extends the chain instead, so tasks behind
  * it are pushed past its end.
@@ -250,7 +250,7 @@ function cascadeFrom(tasks: Task[], anchor: Task, window: DayWindow): PlacementR
     }
 
     // Find the first free slot at or after the blocking blocks, on the
-    // 5-minute grid, rolling past the day-end boundary into the next day's
+    // 15-minute grid, rolling past the day-end boundary into the next day's
     // window (§4.5). Bounded to avoid pathological loops.
     const len = blockMinutes(t);
     let start = current.start;
@@ -292,7 +292,7 @@ function cascadeFrom(tasks: Task[], anchor: Task, window: DayWindow): PlacementR
 
 /**
  * Place a task at an explicit start (drag, or create-with-time). The start
- * snaps forward onto the 5-minute grid; the end is always derived
+ * snaps forward onto the 15-minute grid; the end is always derived
  * (start + block length, §2.1). Overlapped open tasks are pushed via
  * {@link cascadeFrom}.
  */
@@ -343,8 +343,8 @@ export function resizeTaskTo(
 /**
  * Start now (§4.4): the task starts at the current minute — deliberately NOT
  * rounded to the grid, it genuinely starts now — and everything it overlaps
- * is pushed to the next 5-minute block. Worked example: starting a 20-minute
- * task at 3:03 occupies 3:03–3:23 and pushes a 3:00 task to 3:25.
+ * is pushed to the next 15-minute block. Worked example: starting a 20-minute
+ * task at 3:03 occupies 3:03–3:23 and pushes a 3:00 task to 3:30.
  *
  * Status/timer changes are the stores' job; this only computes the schedule.
  */
@@ -371,7 +371,7 @@ export function startNowPlacement(
 /**
  * Extension push-back (§7.2 driven through the cascade): the active task's
  * block grows to `newEnd`; whatever it now overlaps snaps to the next
- * 5-minute block after it.
+ * 15-minute block after it.
  */
 export function extendPlacement(
   tasks: Task[],

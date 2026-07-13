@@ -82,9 +82,9 @@ body {
   font-size: 0.75rem;
   padding: 0.25rem 0.6rem;
 }
-/* 5-minute slot rows, kept short so a day stays scrollable, with hour lines. */
+/* 15-minute slot rows (DESIGN_V2 §4.1): a roomier, less cramped grid. */
 .ka-calendar .fc-timegrid-slot {
-  height: 0.45em;
+  height: 1.15em;
   border-bottom: 0;
 }
 .ka-calendar .fc-timegrid-slot-minor {

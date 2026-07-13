@@ -1,14 +1,15 @@
 /**
- * Slot-granularity time helpers (DESIGN_CALENDAR.md §2.3).
+ * Slot-granularity time helpers (DESIGN_CALENDAR.md §2.3, amended by
+ * DESIGN_V2.md §4.1).
  *
  * All schedulable time — start times, durations, calendar slots — lives on a
- * 5-minute grid. Pushed tasks snap *forward* to the next block; durations the
- * user types round to the nearest block (ties round up).
+ * 15-minute grid. Pushed tasks snap *forward* to the next block; durations
+ * the user types round to the nearest block (ties round up).
  */
 import { addMinutes, formatISO, parseISO } from 'date-fns';
 
-/** Fixed scheduling granularity (documented constant, DESIGN_CALENDAR §10). */
-export const SLOT_MINUTES = 5;
+/** Fixed scheduling granularity (documented constant, DESIGN_V2 §4.1/§12). */
+export const SLOT_MINUTES = 15;
 
 /** Round a minute count to the nearest slot; ties round up. 0 stays 0. */
 export function roundToSlot(minutes: number): number {
@@ -25,7 +26,7 @@ export function roundDuration(minutes: number): number {
 
 /**
  * Snap a date forward to the next slot boundary. A date already on the grid
- * is left unchanged (3:23 → 3:25, 3:25 → 3:25). Seconds/millis are cleared.
+ * is left unchanged (3:23 → 3:30, 3:30 → 3:30). Seconds/millis are cleared.
  */
 export function snapToNextSlot(date: Date): Date {
   const clean = new Date(date);

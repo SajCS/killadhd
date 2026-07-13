@@ -1,5 +1,5 @@
 /**
- * Calendar view (DESIGN_CALENDAR.md §5): Day / Week / Month with 5-minute
+ * Calendar view (DESIGN_CALENDAR.md §5): Day / Week / Month with 15-minute
  * slots, drag to move, resize to change duration, and an unscheduled backlog
  * that drags onto the grid. Strictly a view layer — every edit flows through
  * the scheduleActions orchestration (pure placement engine + confirm dialog).
@@ -123,7 +123,7 @@ export function CalendarView() {
       {/* Day window, editable right here (§5.4). */}
       <div className="flex items-center justify-between text-xs text-faint">
         <span>
-          Drag to move · drag edges to resize · 5-minute slots
+          Drag to move · drag edges to resize · 15-minute slots
           {phase === 'expired' && ' · finish the current decision first'}
         </span>
         <label className="flex items-center gap-1.5">
@@ -162,8 +162,8 @@ export function CalendarView() {
           nowIndicator
           allDaySlot={false}
           height="66vh"
-          slotDuration="00:05:00"
-          snapDuration="00:05:00"
+          slotDuration="00:15:00"
+          snapDuration="00:15:00"
           slotLabelInterval="01:00"
           scrollTime={settings.dayStartsAt}
           businessHours={{

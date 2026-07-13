@@ -44,7 +44,7 @@ const endOf = (tasks: Task[], id: string) => tasks.find((t) => t.id === id)!.sch
 const iso = (s: string) => formatISO(parseISO(s));
 
 describe('startNowPlacement (§4.4) — the worked example', () => {
-  it('3:03pm + 20 min pushes a 3:00pm task to 3:25pm (next 5-min block)', () => {
+  it('3:03pm + 20 min pushes a 3:00pm task to 3:30pm (next 15-min block)', () => {
     const started = makeTask({ id: 'started', durationMinutes: 20 });
     const scheduled = at('scheduled', '15:00', '16:00');
     const now = parseISO('2026-07-12T15:03:00');
@@ -54,13 +54,13 @@ describe('startNowPlacement (§4.4) — the worked example', () => {
     // The started task genuinely starts now — 15:03, not rounded.
     expect(startOf(tasks, 'started')).toBe(iso('2026-07-12T15:03:00'));
     expect(endOf(tasks, 'started')).toBe(iso('2026-07-12T15:23:00'));
-    // The displaced task snaps to the NEXT 5-minute block after 15:23.
-    expect(startOf(tasks, 'scheduled')).toBe(iso('2026-07-12T15:25:00'));
+    // The displaced task snaps to the NEXT 15-minute block after 15:23.
+    expect(startOf(tasks, 'scheduled')).toBe(iso('2026-07-12T15:30:00'));
 
     expect(moves).toHaveLength(1);
     expect(moves[0]).toMatchObject({
       taskId: 'scheduled',
-      toStart: iso('2026-07-12T15:25:00'),
+      toStart: iso('2026-07-12T15:30:00'),
     });
   });
 
@@ -95,7 +95,7 @@ describe('placeTaskAt (drag / create-with-time)', () => {
   it('snaps an off-grid start forward onto the grid', () => {
     const t = makeTask({ id: 't' });
     const { tasks } = placeTaskAt([t], 't', iso('2026-07-12T10:02:00'), WINDOW);
-    expect(startOf(tasks, 't')).toBe(iso('2026-07-12T10:05:00'));
+    expect(startOf(tasks, 't')).toBe(iso('2026-07-12T10:15:00'));
   });
 
   it('cascades: pushed tasks land on later ones and push them too', () => {
