@@ -28,7 +28,7 @@ beforeEach(() => {
     tasks: [],
     settings: DEFAULT_SETTINGS,
     loaded: true,
-    undoSnapshot: null,
+    undoStack: [],
   });
 });
 

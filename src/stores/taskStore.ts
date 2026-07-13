@@ -27,8 +27,12 @@ interface TaskState {
   tasks: Task[];
   settings: Settings;
   loaded: boolean;
-  /** Snapshot taken before the last placement, for "Undo last change". */
-  undoSnapshot: Task[] | null;
+  /**
+   * Session-scoped undo stack (DESIGN_V2 §5): one snapshot per schedule
+   * change since the last checkpoint (set when the calendar is entered).
+   * Undo pops one change at a time, back to the checkpoint.
+   */
+  undoStack: Task[][];
 
   hydrate(): Promise<void>;
   addTask(draft: TaskDraft): Promise<Task>;
@@ -43,8 +47,10 @@ interface TaskState {
    * Confirmation for conflict-driven moves happens BEFORE calling this.
    */
   applyPlacement(result: PlacementResult, opts?: { undoable?: boolean }): Promise<void>;
-  /** Restore the schedule as it was before the last placement (§9.8). */
+  /** Undo the most recent schedule change (repeatable back to the checkpoint). */
   undoLastReschedule(): Promise<void>;
+  /** Start a fresh undo session (called on entering the calendar view, §5). */
+  checkpointUndo(): void;
   /** Take a task off the board: push to tomorrow's backlog (counts towards escalation). */
   deferTask(id: string): Promise<void>;
   /** Run the §7.5 escalation pass (called periodically and on focus). */
@@ -71,7 +77,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   tasks: [],
   settings: DEFAULT_SETTINGS,
   loaded: false,
-  undoSnapshot: null,
+  undoStack: [],
 
   async hydrate() {
     const db = await getDb();
@@ -122,19 +128,27 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const before = get().tasks;
     set({
       tasks: result.tasks,
-      undoSnapshot: opts.undoable === false ? get().undoSnapshot : before,
+      undoStack:
+        opts.undoable === false
+          ? get().undoStack
+          : [...get().undoStack.slice(-49), before], // cap the session stack
     });
     await persistChanged(before, result.tasks);
   },
 
   async undoLastReschedule() {
-    const snapshot = get().undoSnapshot;
+    const stack = get().undoStack;
+    const snapshot = stack[stack.length - 1];
     if (!snapshot) return;
     const before = get().tasks;
     // Tasks created/deleted since the snapshot keep their current state.
     const restored = before.map((t) => snapshot.find((s) => s.id === t.id) ?? t);
-    set({ tasks: restored, undoSnapshot: null });
+    set({ tasks: restored, undoStack: stack.slice(0, -1) });
     await persistChanged(before, restored);
+  },
+
+  checkpointUndo() {
+    set({ undoStack: [] });
   },
 
   async deferTask(id) {

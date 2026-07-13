@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 /**
- * Undo for reschedules (DESIGN_CALENDAR.md §9.8): applying a placement
- * records a snapshot; undoLastReschedule restores the previous schedule.
+ * Session-scoped multi-undo (DESIGN_V2 §5): every placement since the
+ * calendar-entry checkpoint pushes a snapshot; Undo pops them one at a
+ * time back to the checkpoint. Non-undoable placements don't grow the
+ * stack, and checkpointUndo starts a fresh session.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { formatISO, parseISO } from 'date-fns';
@@ -24,52 +26,74 @@ function seed(id: string, start?: string, end?: string): Task {
 
 const task = (id: string) => useTaskStore.getState().tasks.find((t) => t.id === id)!;
 
+async function place(id: string, at: string, undoable = true) {
+  const placement = placeTaskAt(useTaskStore.getState().tasks, id, iso(at), WINDOW);
+  await useTaskStore.getState().applyPlacement(placement, { undoable });
+}
+
 beforeEach(() => {
   useTaskStore.setState({
     tasks: [],
     settings: DEFAULT_SETTINGS,
     loaded: true,
-    undoSnapshot: null,
+    undoStack: [],
   });
 });
 
-describe('applyPlacement + undoLastReschedule', () => {
-  it('undo restores the schedule as it was before the placement', async () => {
-    const a = seed('a');
-    const b = seed('b', '2026-07-12T10:00:00', '2026-07-12T11:00:00');
-    useTaskStore.setState({ tasks: [a, b] });
+describe('session-scoped undo stack', () => {
+  it('multiple changes undo one by one, back to the checkpoint', async () => {
+    useTaskStore.setState({ tasks: [seed('a'), seed('b')] });
+    useTaskStore.getState().checkpointUndo();
 
-    const placement = placeTaskAt([a, b], 'a', iso('2026-07-12T10:00:00'), WINDOW);
-    await useTaskStore.getState().applyPlacement(placement);
-
-    expect(task('a').scheduledStart).toBe(iso('2026-07-12T10:00:00'));
-    expect(task('b').scheduledStart).toBe(iso('2026-07-12T11:00:00')); // pushed
+    await place('a', '2026-07-12T10:00:00');
+    await place('b', '2026-07-12T12:00:00');
+    await place('a', '2026-07-12T14:00:00');
+    expect(useTaskStore.getState().undoStack).toHaveLength(3);
 
     await useTaskStore.getState().undoLastReschedule();
+    expect(task('a').scheduledStart).toBe(iso('2026-07-12T10:00:00')); // 3rd change undone
 
+    await useTaskStore.getState().undoLastReschedule();
+    expect(task('b').scheduledStart).toBeUndefined(); // 2nd change undone
+
+    await useTaskStore.getState().undoLastReschedule();
+    expect(task('a').scheduledStart).toBeUndefined(); // back to the checkpoint
+
+    // Nothing left to undo.
+    expect(useTaskStore.getState().undoStack).toHaveLength(0);
+    await useTaskStore.getState().undoLastReschedule();
     expect(task('a').scheduledStart).toBeUndefined();
-    expect(task('b').scheduledStart).toBe(iso('2026-07-12T10:00:00'));
-    expect(useTaskStore.getState().undoSnapshot).toBeNull();
   });
 
-  it('non-undoable placements keep the previous snapshot intact', async () => {
-    const a = seed('a');
-    useTaskStore.setState({ tasks: [a] });
+  it('undo restores tasks a cascade pushed, not just the moved one', async () => {
+    useTaskStore.setState({
+      tasks: [seed('a'), seed('b', '2026-07-12T10:00:00', '2026-07-12T11:00:00')],
+    });
 
-    const first = placeTaskAt([a], 'a', iso('2026-07-12T10:00:00'), WINDOW);
-    await useTaskStore.getState().applyPlacement(first);
+    await place('a', '2026-07-12T10:00:00'); // pushes b to 11:00
+    expect(task('b').scheduledStart).toBe(iso('2026-07-12T11:00:00'));
 
-    const second = placeTaskAt(
-      useTaskStore.getState().tasks,
-      'a',
-      iso('2026-07-12T12:00:00'),
-      WINDOW,
-    );
-    await useTaskStore.getState().applyPlacement(second, { undoable: false });
-
-    // Undo goes all the way back to before the FIRST (undoable) placement.
     await useTaskStore.getState().undoLastReschedule();
     expect(task('a').scheduledStart).toBeUndefined();
+    expect(task('b').scheduledStart).toBe(iso('2026-07-12T10:00:00'));
+  });
+
+  it('non-undoable placements do not grow the stack', async () => {
+    useTaskStore.setState({ tasks: [seed('a')] });
+    await place('a', '2026-07-12T10:00:00', false);
+    expect(useTaskStore.getState().undoStack).toHaveLength(0);
+  });
+
+  it('checkpointUndo starts a fresh session', async () => {
+    useTaskStore.setState({ tasks: [seed('a')] });
+    await place('a', '2026-07-12T10:00:00');
+    expect(useTaskStore.getState().undoStack).toHaveLength(1);
+
+    useTaskStore.getState().checkpointUndo();
+    expect(useTaskStore.getState().undoStack).toHaveLength(0);
+    // The change made before the checkpoint is no longer undoable.
+    await useTaskStore.getState().undoLastReschedule();
+    expect(task('a').scheduledStart).toBe(iso('2026-07-12T10:00:00'));
   });
 
   it('dayWindowOf reads the settings window', () => {

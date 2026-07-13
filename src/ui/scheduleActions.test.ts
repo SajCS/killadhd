@@ -32,7 +32,7 @@ beforeEach(() => {
     tasks: [],
     settings: DEFAULT_SETTINGS,
     loaded: true,
-    undoSnapshot: null,
+    undoStack: [],
   });
   useTimerStore.setState({
     phase: 'idle',
@@ -138,7 +138,7 @@ describe('requestPlaceAt', () => {
 
     expect(useConfirmStore.getState().request).toBeNull();
     expect(task('a').scheduledStart).toBe(iso('2026-07-12T10:00:00'));
-    expect(useTaskStore.getState().undoSnapshot).not.toBeNull();
+    expect(useTaskStore.getState().undoStack.length).toBeGreaterThan(0);
   });
 
   it('cancel calls revert (calendar snap-back) and leaves state alone', async () => {

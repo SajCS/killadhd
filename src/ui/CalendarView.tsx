@@ -108,6 +108,12 @@ export function CalendarView() {
     (t) => (t.status === 'pending' || t.status === 'deferred') && !t.scheduledStart,
   );
 
+  // Entering the calendar starts a fresh undo session (§5): everything done
+  // here can be walked back, one change at a time, to this point.
+  useEffect(() => {
+    useTaskStore.getState().checkpointUndo();
+  }, []);
+
   // Make backlog items draggable onto the grid (external drag).
   useEffect(() => {
     if (!backlogRef.current) return;
