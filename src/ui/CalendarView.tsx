@@ -4,7 +4,7 @@
  * that drags onto the grid. Strictly a view layer — every edit flows through
  * the scheduleActions orchestration (pure placement engine + confirm dialog).
  */
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -17,6 +17,7 @@ import { useTimerStore } from '../stores/timerStore';
 import type { Quadrant, Task } from '../types';
 import { formatMinutes, QUADRANT_META } from './quadrant';
 import { useDetailStore } from '../stores/detailStore';
+import { QuickCreateDialog } from './QuickCreateDialog';
 import { requestPlaceAt, requestResize, requestStartNow } from './scheduleActions';
 
 /** Solid colours FullCalendar can use directly (Tailwind 500 shades). */
@@ -97,6 +98,7 @@ export function CalendarView() {
   const saveSettings = useTaskStore((s) => s.saveSettings);
   const phase = useTimerStore((s) => s.phase);
   const backlogRef = useRef<HTMLUListElement>(null);
+  const [createAt, setCreateAt] = useState<string | null>(null);
 
   const events = useMemo(
     () =>
@@ -200,6 +202,14 @@ export function CalendarView() {
             // §3/§4.3: clicking a task opens the shared detail/edit card.
             useDetailStore.getState().open(info.event.id);
           }}
+          dateClick={(info) => {
+            // §4.2: clicking an empty slot creates a task at that time.
+            // Month cells give midnight — start those at the day window.
+            const start = info.allDay
+              ? `${formatISO(info.date, { representation: 'date' })}T${settings.dayStartsAt}:00`
+              : formatISO(info.date);
+            setCreateAt(start);
+          }}
         />
       </div>
 
@@ -219,6 +229,8 @@ export function CalendarView() {
           </ul>
         )}
       </section>
+
+      {createAt && <QuickCreateDialog startIso={createAt} onClose={() => setCreateAt(null)} />}
     </div>
   );
 }
