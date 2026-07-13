@@ -18,12 +18,16 @@ export interface ConfirmRequest {
   confirmLabel: string;
   onConfirm(): void | Promise<void>;
   onCancel?(): void | Promise<void>;
+  /** DESIGN_V3 §5: offered when the action could instead overlap in place. */
+  onOverlap?(): void | Promise<void>;
 }
 
 interface ConfirmState {
   request: ConfirmRequest | null;
   ask(request: ConfirmRequest): void;
   resolve(confirmed: boolean): Promise<void>;
+  /** The third choice (§5): keep both tasks at the same time. */
+  resolveOverlap(): Promise<void>;
 }
 
 export const useConfirmStore = create<ConfirmState>((set, get) => ({
@@ -39,5 +43,11 @@ export const useConfirmStore = create<ConfirmState>((set, get) => ({
     if (!request) return;
     if (confirmed) await request.onConfirm();
     else await request.onCancel?.();
+  },
+
+  async resolveOverlap() {
+    const { request } = get();
+    set({ request: null });
+    await request?.onOverlap?.();
   },
 }));

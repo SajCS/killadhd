@@ -36,6 +36,7 @@ function taskToEvent(t: Task): EventInput {
   if (t.status === 'active') classNames.push('ka-active');
   if (t.escalated) classNames.push('ka-escalated');
   if (t.hasUnseenUpdate) classNames.push('ka-updated');
+  if (t.allowOverlap) classNames.push('ka-overlap');
 
   return {
     id: t.id,

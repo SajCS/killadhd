@@ -16,6 +16,7 @@ function fmtTime(iso: string, relativeTo: Date): string {
 export function ConfirmMoveDialog() {
   const request = useConfirmStore((s) => s.request);
   const resolve = useConfirmStore((s) => s.resolve);
+  const resolveOverlap = useConfirmStore((s) => s.resolveOverlap);
   if (!request) return null;
 
   const now = new Date();
@@ -80,6 +81,15 @@ export function ConfirmMoveDialog() {
           >
             Cancel
           </button>
+          {request.onOverlap && (
+            <button
+              onClick={() => void resolveOverlap()}
+              title="Keep both tasks at the same time — nothing gets pushed (§5)"
+              className="flex-1 rounded-xl border border-edge py-2.5 text-sm font-medium text-body transition hover:bg-raised"
+            >
+              Overlap
+            </button>
+          )}
           <button
             onClick={() => void resolve(true)}
             autoFocus

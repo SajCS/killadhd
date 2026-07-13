@@ -40,6 +40,10 @@ export interface Task {
   hasUnseenUpdate: boolean;
   lastUpdateReason?: string;
 
+  // Intentionally concurrent with whatever it overlaps (DESIGN_V3 §5):
+  // the user chose "Overlap" instead of pushing.
+  allowOverlap: boolean;
+
   // How many times the task has been pushed to a later day (used by the
   // escalation "repeatedly deferred" trigger and the greedy planner).
   deferralCount: number;
@@ -110,6 +114,7 @@ export function newTask(
     originalQuadrant: fields.quadrant,
     escalated: false,
     hasUnseenUpdate: false,
+    allowOverlap: false,
     deferralCount: 0,
     sortOrder: fields.sortOrder ?? 0,
   };

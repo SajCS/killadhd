@@ -23,6 +23,7 @@ function expiredState(): void {
     originalQuadrant: 'urgent-important',
     escalated: false,
     hasUnseenUpdate: false,
+    allowOverlap: false,
     deferralCount: 0,
     sortOrder: 1,
   };

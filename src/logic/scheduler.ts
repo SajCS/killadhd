@@ -369,6 +369,27 @@ export function startNowPlacement(
 }
 
 /**
+ * Overlap choice (DESIGN_V3 §5): apply ONLY the acted-on task's new
+ * schedule from a computed placement, leaving every would-be-pushed task
+ * where it was, and mark the anchor as intentionally concurrent. Default
+ * push behaviour elsewhere is untouched — overlap is opt-in per conflict.
+ */
+export function overlapPlacement(
+  originalTasks: Task[],
+  placement: PlacementResult,
+  anchorId: string,
+): PlacementResult {
+  const anchor = placement.tasks.find((t) => t.id === anchorId);
+  if (!anchor) return { tasks: originalTasks.slice(), moves: [] };
+  return {
+    tasks: originalTasks.map((t) =>
+      t.id === anchorId ? { ...anchor, allowOverlap: true } : t,
+    ),
+    moves: [],
+  };
+}
+
+/**
  * Extension push-back (§7.2 driven through the cascade): the active task's
  * block grows to `newEnd`; whatever it now overlaps snaps to the next
  * 15-minute block after it.

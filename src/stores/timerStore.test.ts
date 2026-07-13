@@ -23,6 +23,7 @@ function seedTask(overrides: Partial<Task> = {}): Task {
     originalQuadrant: 'urgent-important',
     escalated: false,
     hasUnseenUpdate: false,
+    allowOverlap: false,
     deferralCount: 0,
     sortOrder: counter,
     ...overrides,

@@ -18,6 +18,7 @@ function makeTask(overrides: Partial<Task> = {}): Task {
     originalQuadrant: 'noturgent-important',
     escalated: false,
     hasUnseenUpdate: false,
+    allowOverlap: false,
     deferralCount: 0,
     sortOrder: counter,
     ...overrides,

@@ -5,7 +5,13 @@
  * other tasks or newly break a deadline — asks for confirmation before
  * anything is applied. Cancel aborts the whole action (§4.3).
  */
-import { findDeadlineConflicts, placeTaskAt, resizeTaskTo, startNowPlacement } from '../logic/scheduler';
+import {
+  findDeadlineConflicts,
+  overlapPlacement,
+  placeTaskAt,
+  resizeTaskTo,
+  startNowPlacement,
+} from '../logic/scheduler';
 import type { DeadlineConflict, PlacementResult } from '../logic/scheduler';
 import { useConfirmStore } from '../stores/confirmStore';
 import { dayWindowOf, useTaskStore } from '../stores/taskStore';
@@ -19,13 +25,18 @@ function newDeadlineConflicts(result: PlacementResult): DeadlineConflict[] {
   return findDeadlineConflicts(result.tasks).filter((c) => !existing.has(c.taskId));
 }
 
-/** Apply directly when nothing conflicts; otherwise confirm first. */
+/**
+ * Apply directly when nothing conflicts; otherwise confirm first. When the
+ * conflict comes from real moves (not just a deadline warning), the dialog
+ * also offers "Overlap" (§5): keep both tasks at the same time.
+ */
 function applyWithConfirm(
   result: PlacementResult,
   title: string,
   confirmLabel: string,
   apply: () => Promise<void>,
   revert?: () => void,
+  applyOverlap?: () => Promise<void>,
 ): void {
   const deadlineConflicts = newDeadlineConflicts(result);
   if (result.moves.length === 0 && deadlineConflicts.length === 0) {
@@ -39,6 +50,7 @@ function applyWithConfirm(
     confirmLabel,
     onConfirm: apply,
     onCancel: revert,
+    onOverlap: result.moves.length > 0 ? applyOverlap : undefined,
   });
 }
 
@@ -80,6 +92,9 @@ export function requestStartNow(taskId: string, now = new Date()): void {
     // start() recomputes the same placement (at the previewed instant, so
     // what applies is exactly what was confirmed) and runs the timer.
     () => useTimerStore.getState().start(taskId, now.getTime()),
+    undefined,
+    // Overlap: work concurrently — start without pushing anything (§5).
+    () => useTimerStore.getState().start(taskId, now.getTime(), { overlap: true }),
   );
 }
 
@@ -95,6 +110,7 @@ export function requestPlaceAt(taskId: string, startIso: string, revert?: () => 
     'Confirm move',
     () => applyPlacement(placement),
     revert,
+    () => applyPlacement(overlapPlacement(tasks, placement, taskId)),
   );
 }
 
@@ -114,6 +130,7 @@ export function requestResize(
     'Confirm change',
     () => applyPlacement(placement),
     revert,
+    () => applyPlacement(overlapPlacement(tasks, placement, taskId)),
   );
 }
 

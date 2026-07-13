@@ -8,7 +8,12 @@
  * accept `now` for testability.
  */
 import { create } from 'zustand';
-import { extendPlacement, remainingMinutes, startNowPlacement } from '../logic/scheduler';
+import {
+  extendPlacement,
+  overlapPlacement,
+  remainingMinutes,
+  startNowPlacement,
+} from '../logic/scheduler';
 import { clearTimerSnapshot, loadTimerSnapshot, saveTimerSnapshot } from './timerPersist';
 import { dayWindowOf, useTaskStore } from './taskStore';
 
@@ -24,7 +29,7 @@ interface TimerState {
   /** Updated on every tick so the UI can render a countdown. */
   remainingMs: number;
 
-  start(taskId: string, now?: number): Promise<void>;
+  start(taskId: string, now?: number, opts?: { overlap?: boolean }): Promise<void>;
   /**
    * Restore a persisted timer after an app restart (§9.4). Time elapsed
    * while closed counts as elapsed; an expired-in-absence timer surfaces
@@ -54,7 +59,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   segmentStartedAt: null,
   remainingMs: 0,
 
-  async start(taskId, now = Date.now()) {
+  async start(taskId, now = Date.now(), opts = {}) {
     const { phase, activeTaskId, stop } = get();
     if (phase === 'expired') return; // the dialog demands a decision first
     if (phase === 'running' && activeTaskId) await stop(now);
@@ -64,9 +69,11 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     if (!task || task.status === 'completed') return;
 
     // Start now (§4.4): schedule at the current minute and push whatever it
-    // overlaps. Conflict confirmation happens in the UI before this call.
+    // overlaps — unless the user chose to overlap instead (DESIGN_V3 §5).
+    // Conflict confirmation happens in the UI before this call.
     const remainingMs = remainingMinutes(task) * 60_000;
-    const placement = startNowPlacement(tasks, taskId, new Date(now), dayWindowOf(settings));
+    const cascaded = startNowPlacement(tasks, taskId, new Date(now), dayWindowOf(settings));
+    const placement = opts.overlap ? overlapPlacement(tasks, cascaded, taskId) : cascaded;
     await applyPlacement(placement, { undoable: false });
     await updateTask(taskId, { status: 'active' });
     set({

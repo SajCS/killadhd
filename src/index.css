@@ -119,3 +119,12 @@ body {
   outline: 2px dashed #3b82f6;
   outline-offset: 1px;
 }
+/* Intentionally concurrent tasks (DESIGN_V3 §5): hatched fill so the
+   overlap reads as a choice, not a mistake. */
+.ka-overlap .fc-event-main {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 6px,
+    rgb(255 255 255 / 0.22) 6px 10px
+  );
+}

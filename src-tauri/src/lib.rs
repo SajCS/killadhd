@@ -40,6 +40,12 @@ fn migrations() -> Vec<Migration> {
       ALTER TABLE tasks ADD COLUMN last_update_reason TEXT;
     ",
     kind: MigrationKind::Up,
+  },
+  Migration {
+    version: 3,
+    description: "add allow_overlap for intentionally concurrent tasks (DESIGN_V3 §5)",
+    sql: "ALTER TABLE tasks ADD COLUMN allow_overlap INTEGER NOT NULL DEFAULT 0;",
+    kind: MigrationKind::Up,
   }]
 }
 
