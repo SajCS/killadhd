@@ -16,7 +16,8 @@ import { useTaskStore } from '../stores/taskStore';
 import { useTimerStore } from '../stores/timerStore';
 import type { Quadrant, Task } from '../types';
 import { formatMinutes, QUADRANT_META } from './quadrant';
-import { requestPlaceAt, requestResize, requestStartNow, requestUnschedule } from './scheduleActions';
+import { useDetailStore } from '../stores/detailStore';
+import { requestPlaceAt, requestResize, requestStartNow } from './scheduleActions';
 
 /** Solid colours FullCalendar can use directly (Tailwind 500 shades). */
 const QUADRANT_COLOR: Record<Quadrant, string> = {
@@ -196,11 +197,8 @@ export function CalendarView() {
             requestPlaceAt(taskId, start);
           }}
           eventClick={(info) => {
-            const task = tasks.find((t) => t.id === info.event.id);
-            if (!task || task.status !== 'pending') return;
-            if (window.confirm(`Send "${task.title}" back to the backlog?`)) {
-              requestUnschedule(task.id);
-            }
+            // §3/§4.3: clicking a task opens the shared detail/edit card.
+            useDetailStore.getState().open(info.event.id);
           }}
         />
       </div>

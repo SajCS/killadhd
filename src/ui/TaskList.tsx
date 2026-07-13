@@ -3,6 +3,7 @@ import { useTaskStore } from '../stores/taskStore';
 import { useTimerStore } from '../stores/timerStore';
 import { byPlanOrder } from '../logic/scheduler';
 import type { Task } from '../types';
+import { useDetailStore } from '../stores/detailStore';
 import { formatMinutes, QUADRANT_META } from './quadrant';
 import { requestStartNow } from './scheduleActions';
 
@@ -37,7 +38,14 @@ function TaskItem({ task }: { task: Task }) {
         className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`}
         title={`${meta.label} — ${meta.help}`}
       />
-      <div className="min-w-0 flex-1">
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={`Open details for ${task.title}`}
+        onClick={() => useDetailStore.getState().open(task.id)}
+        onKeyDown={(e) => e.key === 'Enter' && useDetailStore.getState().open(task.id)}
+        className="min-w-0 flex-1 cursor-pointer rounded outline-none focus-visible:ring-1 focus-visible:ring-edge-strong"
+      >
         <p className="truncate text-sm text-body">
           {task.title}
           {task.escalated && (

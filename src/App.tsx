@@ -11,6 +11,7 @@ import { UndoBar } from './ui/UndoBar';
 import { EnforcementDialog } from './ui/EnforcementDialog';
 import { GuidanceFooter } from './ui/GuidanceFooter';
 import { SuggestionsDialog } from './ui/SuggestionsDialog';
+import { TaskDetailDialog } from './ui/TaskDetailDialog';
 import { TaskForm } from './ui/TaskForm';
 import { TaskList } from './ui/TaskList';
 import { UpdateDialog } from './ui/UpdateDialog';
@@ -221,6 +222,7 @@ function App() {
       <SuggestionsDialog />
       <DeadlineConflictDialog />
       <ConfirmMoveDialog />
+      <TaskDetailDialog />
       <UpdateDialog />
       <EnforcementDialog />
       {!isTauri() && <WebTrackerPortal />}
