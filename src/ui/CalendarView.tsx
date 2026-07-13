@@ -10,9 +10,10 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin, { Draggable } from '@fullcalendar/interaction';
 import type { EventInput } from '@fullcalendar/core';
-import { differenceInMinutes, formatISO } from 'date-fns';
+import { addDays, differenceInMinutes, formatISO } from 'date-fns';
+import { freeSlots } from '../logic/freeSlots';
 import { roundDuration, snapToNextSlot } from '../logic/time';
-import { useTaskStore } from '../stores/taskStore';
+import { dayWindowOf, useTaskStore } from '../stores/taskStore';
 import { useTimerStore } from '../stores/timerStore';
 import type { Quadrant, Task } from '../types';
 import { formatMinutes, QUADRANT_META } from './quadrant';
@@ -59,25 +60,20 @@ function BacklogItem({ task }: { task: Task }) {
       <span className="shrink-0 text-[10px] text-faint">{formatMinutes(task.durationMinutes)}</span>
       <button
         onClick={() => {
-          // Keyboard-friendly alternative to dragging (§9.6): first free
-          // gap today, or right now if the day is clear.
-          const { tasks } = useTaskStore.getState();
-          const today = new Date();
-          const latestEnd = tasks
-            .filter(
-              (t) =>
-                (t.status === 'pending' || t.status === 'active') &&
-                t.scheduledEnd &&
-                new Date(t.scheduledEnd) > today,
-            )
-            .reduce<Date>((m, t) => {
-              const e = new Date(t.scheduledEnd!);
-              return e > m ? e : m;
-            }, today);
-          requestPlaceAt(task.id, formatISO(snapToNextSlot(latestEnd)));
+          // Keyboard-friendly alternative to dragging (§9.6): the earliest
+          // free gap that fits (§8) — today, else tomorrow.
+          const { tasks, settings } = useTaskStore.getState();
+          const window = dayWindowOf(settings);
+          const now = new Date();
+          const [slot] =
+            freeSlots(tasks, now, task.durationMinutes, window, { now, maxTotal: 1 }).length > 0
+              ? freeSlots(tasks, now, task.durationMinutes, window, { now, maxTotal: 1 })
+              : freeSlots(tasks, addDays(now, 1), task.durationMinutes, window, { maxTotal: 1 });
+          if (slot) requestPlaceAt(task.id, formatISO(slot.start));
+          else requestPlaceAt(task.id, formatISO(snapToNextSlot(now))); // over-full: place now, cascade asks
         }}
         className="shrink-0 rounded border border-edge px-1.5 py-0.5 text-[10px] text-muted transition hover:bg-raised hover:text-body"
-        title="Schedule in the next free slot"
+        title="Schedule in the earliest free slot that fits"
       >
         Auto
       </button>

@@ -7,6 +7,7 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { addDays, format, formatISO, isSameDay, parseISO, set, startOfDay } from 'date-fns';
+import { freeSlots } from '../logic/freeSlots';
 import { snapToNextSlot, SLOT_MINUTES } from '../logic/time';
 import { useTaskStore } from '../stores/taskStore';
 import type { Quadrant } from '../types';
@@ -37,6 +38,7 @@ function pickerTimes(day: Date, now: Date, dayStartsAt: string, dayEndsAt: strin
 
 export function TaskForm() {
   const addTask = useTaskStore((s) => s.addTask);
+  const tasks = useTaskStore((s) => s.tasks);
   const dayStartsAt = useTaskStore((s) => s.settings.dayStartsAt);
   const dayEndsAt = useTaskStore((s) => s.settings.dayEndsAt);
 
@@ -178,6 +180,35 @@ export function TaskForm() {
                 );
               })}
             </div>
+
+            {startDayIso && (
+              <div className="flex flex-wrap items-center gap-1" aria-label="Suggested free slots">
+                <span className="text-[10px] uppercase tracking-wider text-faint">free slots</span>
+                {freeSlots(
+                  tasks,
+                  parseISO(startDayIso),
+                  duration,
+                  { dayStartsAt, dayEndsAt },
+                  { now: new Date(), maxTotal: 4 },
+                ).map((slot) => {
+                  const slotIso = formatISO(slot.start);
+                  return (
+                    <button
+                      key={slotIso}
+                      type="button"
+                      onClick={() => setStartTimeIso(slotIso)}
+                      className={`rounded-md border px-2 py-0.5 text-xs transition ${
+                        startTimeIso === slotIso
+                          ? 'border-edge-strong bg-raised text-body'
+                          : 'border-edge text-muted hover:bg-raised'
+                      }`}
+                    >
+                      {format(slot.start, 'h:mm')}–{format(slot.end, 'h:mmaaa')}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {startDayIso && (
               <select
