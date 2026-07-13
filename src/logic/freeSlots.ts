@@ -25,14 +25,23 @@ interface Busy {
   end: Date;
 }
 
-/** Open scheduled blocks intersecting [from, to], merged and sorted. */
-function busyBlocks(tasks: Task[], from: Date, to: Date): Busy[] {
+/**
+ * Blocked intervals intersecting [from, to], merged and sorted: open
+ * scheduled tasks plus any external calendar busy time on the window
+ * (DESIGN_V3 §1.4 — suggestions must avoid meetings).
+ */
+function busyBlocks(tasks: Task[], from: Date, to: Date, window: DayWindow): Busy[] {
+  const external: Busy[] = (window.busyBlocks ?? []).map((b) => ({
+    start: new Date(b.start),
+    end: new Date(b.end),
+  }));
   const blocks = tasks
     .filter(
       (t) =>
         (t.status === 'pending' || t.status === 'active') && t.scheduledStart && t.scheduledEnd,
     )
     .map((t) => ({ start: new Date(t.scheduledStart!), end: new Date(t.scheduledEnd!) }))
+    .concat(external)
     .filter((b) => b.end > from && b.start < to)
     .sort((a, b) => a.start.getTime() - b.start.getTime());
 
@@ -75,7 +84,7 @@ export function freeSlots(
   if (now && isSameDay(day, now) && now > windowStart) windowStart = snapToNextSlot(now);
   if (windowStart >= windowEnd) return [];
 
-  const busy = busyBlocks(tasks, windowStart, windowEnd);
+  const busy = busyBlocks(tasks, windowStart, windowEnd, window);
   const gaps: Busy[] = [];
   let cursor = windowStart;
   for (const b of busy) {

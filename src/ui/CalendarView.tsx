@@ -11,6 +11,8 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin, { Draggable } from '@fullcalendar/interaction';
 import type { EventInput } from '@fullcalendar/core';
 import { addDays, differenceInMinutes, formatISO } from 'date-fns';
+import { CalendarSyncSection } from '../calendarSync/CalendarSyncSection';
+import { useCalendarSync } from '../calendarSync/syncStore';
 import { backlogAgeDays, BACKLOG_SOFT_CAP, STALE_BACKLOG_DAYS, staleBacklogTasks } from '../logic/backlog';
 import { freeSlots } from '../logic/freeSlots';
 import { roundDuration, snapToNextSlot } from '../logic/time';
@@ -107,12 +109,23 @@ export function CalendarView() {
   const backlogRef = useRef<HTMLUListElement>(null);
   const [createAt, setCreateAt] = useState<string | null>(null);
 
+  const busyBlocks = useCalendarSync((s) => s.blocks);
   const events = useMemo(
-    () =>
-      tasks
+    () => [
+      ...tasks
         .filter((t) => t.scheduledStart && t.scheduledEnd && t.status !== 'deferred')
         .map(taskToEvent),
-    [tasks],
+      // External busy time (§1.4 v3): read-only background, clearly not a
+      // KillADHD task — free/busy only, so there is no title to show.
+      ...busyBlocks.map((b, i) => ({
+        id: `busy-${i}`,
+        start: b.start,
+        end: b.end,
+        display: 'background' as const,
+        classNames: ['ka-busy'],
+      })),
+    ],
+    [tasks, busyBlocks],
   );
 
   const backlog = tasks.filter(
@@ -161,6 +174,8 @@ export function CalendarView() {
           />
         </label>
       </div>
+
+      <CalendarSyncSection />
 
       <div className="ka-calendar rounded-xl border border-edge bg-panel p-2">
         <FullCalendar
@@ -212,6 +227,7 @@ export function CalendarView() {
             requestPlaceAt(taskId, start);
           }}
           eventClick={(info) => {
+            if (info.event.id.startsWith('busy-')) return; // external busy time
             // §3/§4.3: clicking a task opens the shared detail/edit card.
             useDetailStore.getState().open(info.event.id);
           }}

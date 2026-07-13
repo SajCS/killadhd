@@ -96,9 +96,9 @@ describe('session-scoped undo stack', () => {
     expect(task('a').scheduledStart).toBe(iso('2026-07-12T10:00:00'));
   });
 
-  it('dayWindowOf reads the settings window', () => {
+  it('dayWindowOf reads the settings window (plus any synced busy time)', () => {
     expect(dayWindowOf({ ...DEFAULT_SETTINGS, dayStartsAt: '07:00', dayEndsAt: '22:00' })).toEqual(
-      { dayStartsAt: '07:00', dayEndsAt: '22:00' },
+      { dayStartsAt: '07:00', dayEndsAt: '22:00', busyBlocks: [] },
     );
   });
 });

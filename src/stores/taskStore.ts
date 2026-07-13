@@ -8,6 +8,7 @@
  * `applyPlacement`, which also records a one-level undo (§9.8).
  */
 import { create } from 'zustand';
+import { getBusyBlocks } from '../calendarSync/googleBusy';
 import { getDb } from '../db/database';
 import { escalate } from '../logic/priority';
 import { planSchedule, reschedule } from '../logic/scheduler';
@@ -66,9 +67,17 @@ interface TaskState {
   applyTasks(tasks: Task[]): Promise<void>;
 }
 
-/** The daily active window from settings, for the placement engine. */
+/**
+ * The daily active window from settings, for the placement engine —
+ * including any synced external busy time (DESIGN_V3 §1.4), so pushed
+ * tasks and suggestions automatically avoid meetings.
+ */
 export function dayWindowOf(settings: Settings): DayWindow {
-  return { dayStartsAt: settings.dayStartsAt, dayEndsAt: settings.dayEndsAt };
+  return {
+    dayStartsAt: settings.dayStartsAt,
+    dayEndsAt: settings.dayEndsAt,
+    busyBlocks: getBusyBlocks(),
+  };
 }
 
 async function persistChanged(before: Task[], after: Task[]): Promise<void> {

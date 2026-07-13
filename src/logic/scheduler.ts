@@ -175,6 +175,13 @@ export function planSchedule(
 export interface DayWindow {
   dayStartsAt: string; // "08:00"
   dayEndsAt: string; // "23:00"
+  /**
+   * External calendar busy times (DESIGN_V3 §1.4): automated placement
+   * treats these as immovable blocked time — pushed tasks and suggestions
+   * flow around them. Explicit user placement may still overlap them
+   * (that's the user's call).
+   */
+  busyBlocks?: { start: string; end: string }[];
 }
 
 /** One conflict-driven move, for the confirm-before-move dialog (§4.3). */
@@ -223,6 +230,14 @@ function cascadeFrom(tasks: Task[], anchor: Task, window: DayWindow): PlacementR
     { start: parseISO(anchor.scheduledStart!), end: parseISO(anchor.scheduledEnd!) },
   ];
 
+  // External busy time (§1.4 v3): pushed tasks can't land on it, but it
+  // never triggers a push by itself — only the anchor's chain does. It
+  // therefore joins the free-slot search below, not the overlap test.
+  const busy: Interval[] = (window.busyBlocks ?? []).map((b) => ({
+    start: parseISO(b.start),
+    end: parseISO(b.end),
+  }));
+
   const candidates = tasks
     .filter(
       (t) =>
@@ -249,13 +264,14 @@ function cascadeFrom(tasks: Task[], anchor: Task, window: DayWindow): PlacementR
       continue;
     }
 
-    // Find the first free slot at or after the blocking blocks, on the
-    // 15-minute grid, rolling past the day-end boundary into the next day's
-    // window (§4.5). Bounded to avoid pathological loops.
+    // Find the first free slot at or after the blocking blocks — moved
+    // tasks AND external busy time — on the 15-minute grid, rolling past
+    // the day-end boundary into the next day's window (§4.5). Bounded to
+    // avoid pathological loops.
     const len = blockMinutes(t);
     let start = current.start;
     for (let guard = 0; guard < 1000; guard += 1) {
-      const blocking = placed.filter((p) =>
+      const blocking = [...placed, ...busy].filter((p) =>
         overlaps({ start, end: addMinutes(start, len) }, p),
       );
       if (blocking.length > 0) {

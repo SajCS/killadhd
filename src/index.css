@@ -119,6 +119,16 @@ body {
   outline: 2px dashed #3b82f6;
   outline-offset: 1px;
 }
+/* External calendar busy time (DESIGN_V3 §1.4): read-only background. */
+.ka-calendar .ka-busy {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--body-text) 12%, transparent) 0 4px,
+    color-mix(in oklab, var(--body-text) 4%, transparent) 4px 10px
+  );
+  opacity: 0.6;
+}
+
 /* Intentionally concurrent tasks (DESIGN_V3 §5): hatched fill so the
    overlap reads as a choice, not a mistake. */
 .ka-overlap .fc-event-main {
