@@ -24,7 +24,9 @@ When you add a task you can set:
 
 - **Title** — what the task is.
 - **Duration** — how long you intend to spend on it, entered as hours + minutes
-  (e.g. `1 h 20 m`). This drives the timer. Durations snap to 15-minute steps.
+  (e.g. `1 h 20 m`). This drives the timer. **Your value is kept exactly** — a
+  29-minute task stays 29 minutes. The 15-minute grid only applies when the
+  app places things automatically (pushes, suggestions, the calendar grid).
 - **Priority** — which Eisenhower quadrant it belongs to (see below).
 - **Start time** *(optional)* — pick a day and a 15-minute slot right in the form.
   With a start, the task lands on the calendar; **without one it goes to the
@@ -35,6 +37,11 @@ When you add a task you can set:
   today*, *In 3 / 5 / 7 days* — sit next to the custom picker. KillADHD warns
   you if the schedule ever pushes the task past its deadline.
 - **Start now** — create the task and start its timer in one go.
+- **Schedule…** — create the task and immediately pick a start time (set the
+  end by duration or by typing an end — they stay consistent).
+- **Done ✓** — already did it in a spare moment? Record the completion
+  instantly, no timer required. Both actions are also on every task row and
+  in the detail card.
 
 You never *have* to type an end time — it's always **start + duration**. If you
 prefer thinking in end times, type one and the duration adjusts to match.
@@ -75,8 +82,10 @@ red "now" line. Everything works in 15-minute slots.
   buttons if you'd rather not drag.
 - **Nothing moves without asking.** If a drop or resize collides with other
   tasks, a dialog names each affected task and its new time ("Moves to
-  3:30pm") — **Confirm** applies it, **Cancel** snaps everything back. Cascades
-  are summarised ("3 tasks will shift…").
+  3:30pm") — **Confirm** pushes them, **Overlap** keeps both tasks at the same
+  time (they render hatched, marked as deliberately concurrent — deadlines
+  still apply), and **Cancel** snaps everything back. Cascades are summarised
+  ("3 tasks will shift…").
 - **Undo, as many times as you need**: every schedule change since you opened
   the calendar stacks up; *Undo last change* walks them back one at a time, all
   the way to how things were when you arrived.
@@ -153,8 +162,13 @@ timer. Toggle it with the **📌 pin button** in the header; it also appears
 automatically whenever a task starts.
 
 **On the desktop app** it is a true always-on-top window — it floats above
-every other application. Drag it anywhere; pin it to a fixed position; expand
-it to see your next task.
+every other application. Drag it anywhere and pin it to a fixed position.
+
+**It's interactive now.** Collapsed, it shows the running timer plus the rest
+of today's tasks at a glance. Hit **⤢** to expand it into a mini board where
+you can quick-add tasks, mark them done, and edit titles — same data as the
+main window, always in sync. The **↗** button brings the main app (or tab)
+back to the front.
 
 **On the web build** it opens as a small floating browser window (Document
 picture-in-picture where supported, a popout otherwise). Web pages can't float
@@ -171,6 +185,30 @@ If you've scheduled more than fits before your deadlines or end-of-day, KillADHD
 look at your priorities and **propose a plan** — keeping the most important tasks and
 suggesting which lower-priority ones to move to tomorrow. Suggestions are always
 proposed for you to **accept or adjust**; nothing is changed automatically.
+
+## Google Calendar sync (optional, web app)
+
+If you use Google Calendar, you can let KillADHD schedule around your
+meetings. It's **off until you connect it**, and before anything talks to
+Google you'll see a plain-language consent prompt. What it does, honestly:
+
+- KillADHD sees **when you're busy** — the start and end times of your events
+  — nothing else. It cannot see titles, descriptions, attendees, or locations
+  (it only asks Google for "free/busy" access).
+- Busy times are stored **only on this device** and are never sent to any
+  KillADHD server (there isn't one). They're still personal information — they
+  show when you're occupied — which is why connecting is your explicit choice.
+- KillADHD does not request, use, or store your email or profile. You'll see
+  Google's own consent screen, where you control exactly what's granted.
+- **Disconnect & clear data** removes the connection and deletes every stored
+  busy block, any time.
+
+Once synced, meetings appear as hatched background blocks on the calendar,
+and pushed tasks and free-slot suggestions automatically flow around them.
+"Sync now" refreshes silently while the short-lived session lasts; later
+refreshes may flash a brief Google popup (no re-approval needed). This
+feature is web-only — Google doesn't allow sign-in inside embedded desktop
+webviews.
 
 ## Progress review
 

@@ -13,6 +13,20 @@ Adding time pushes everything else back. Nothing gets quietly ignored.
 
 ---
 
+## Get started (download)
+
+Grab the latest installer from the
+[**Releases page**](https://github.com/SajCS/killadhd/releases/latest) —
+macOS (`.dmg`), Windows (`.exe`/`.msi`), or Linux (`.AppImage`/`.deb`). The app
+itself also shows OS-matched download buttons, and once installed it keeps
+itself current via signed auto-updates.
+
+> Unsigned builds show a one-time OS warning: macOS — right-click the app →
+> Open; Windows — “More info” → “Run anyway”. (Code signing comes later.)
+
+Developers: clone-and-build instructions live in
+[CONTRIBUTING.md](.github/CONTRIBUTING.md) and below.
+
 ## Why
 
 Most to-do apps are passive — they list tasks and wait. For people with ADHD, a
@@ -42,6 +56,17 @@ anyone who struggles the same way.
   pushed to the next 15-minute block (with a confirmation first).
 - 🔍 **Task detail & edit** — click any task (list or calendar) for a full card;
   the pencil edits every field, and edits re-run the scheduling rules.
+- ⚡ **Three ways to act** — *Start now*, *Schedule* (pick a start; end via
+  duration or typed end), or *Done* ("I just did it" — no timer needed).
+- 🤝 **Overlap when you mean it** — conflict dialogs offer Push / Overlap /
+  Cancel; intentionally concurrent tasks render hatched on the calendar.
+- ⏲️ **Exact durations** — a 29-minute task stays 29 minutes; the 15-minute
+  grid only applies to automated placement.
+- 🗂️ **Interactive tracker** — the floating widget expands into a mini board
+  (quick-add, mark done, inline edit) with an Open App/Tab button.
+- 📆 **Google Calendar sync** *(optional, web)* — pull your busy times (free/busy
+  only — never titles or details) so scheduling avoids your meetings. Opt-in,
+  stored only on your device, disconnect anytime.
 - 🆕 **Click-to-create** — click any empty calendar slot to create a task there,
   start pre-filled, end always derived from start + duration.
 - 🧠 **Smart free slots** — KillADHD proposes bookable, task-sized gaps in your
@@ -110,6 +135,24 @@ npm run tauri build
 
 Installers for all three platforms are produced automatically by CI on tagged
 releases (see [`.github/workflows`](.github/workflows)).
+
+## Google Calendar sync setup (maintainers)
+
+The optional free/busy sync (web build) needs a Google Cloud project:
+
+1. Create a project and **enable the Google Calendar API**.
+2. Create an **OAuth 2.0 Client ID** of type *Web application*; add
+   `http://localhost:5173` and your production web origin to *Authorized
+   JavaScript origins*.
+3. Put the client ID in `.env` as `VITE_GOOGLE_CLIENT_ID` (see
+   `.env.example`). The Google Identity Services script is loaded lazily
+   when the user first clicks Sync — no head tag needed.
+4. Only the `calendar.freebusy` scope is requested; tokens live in memory
+   and busy blocks in the user's own localStorage. There is no server side.
+
+> New Google apps start **unverified**: users see an "unverified app" notice
+> on the consent screen. That's fine for personal/small use; Google's
+> verification process is a later step if the user base grows.
 
 ## Contributing
 
