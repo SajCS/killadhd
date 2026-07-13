@@ -17,7 +17,9 @@ import { UpdateDialog } from './ui/UpdateDialog';
 import { applyTheme, THEME_CYCLE, THEME_LABEL, watchSystemTheme } from './ui/theme';
 import { useUpdateStore } from './stores/updateStore';
 import { byPlanOrder } from './logic/scheduler';
-import { emitWidgetState, hideWidget, isWidgetVisible, showWidget } from './widget/widgetSync';
+import { emitWidgetState, showWidget } from './widget/widgetSync';
+import { trackerTooltip, useTrackerStore } from './widget/trackerStore';
+import { WebTrackerPortal } from './widget/WebTrackerPortal';
 
 /** Bring the main window in front of everything when a decision is due. */
 async function demandAttention() {
@@ -34,7 +36,8 @@ const ESCALATION_CHECK_MS = 15 * 60_000;
 function App() {
   const { hydrate, loaded, runEscalation, saveSettings } = useTaskStore();
   const [view, setView] = useState<'list' | 'calendar'>('list');
-  const [trackerPinned, setTrackerPinned] = useState(false);
+  const trackerOpen = useTrackerStore((s) => s.open);
+  const toggleTracker = useTrackerStore((s) => s.toggle);
   const tasks = useTaskStore((s) => s.tasks);
   const settings = useTaskStore((s) => s.settings);
   const phase = useTimerStore((s) => s.phase);
@@ -115,10 +118,11 @@ function App() {
     });
   }, [tasks, phase, activeTaskId, remainingMs, settings.widgetPinned]);
 
-  // The tracker appears when work starts; keep the button label in sync.
+  // The tracker appears when work starts (desktop); keep the button in sync
+  // with the real window state on both platforms.
   useEffect(() => {
     if (phase === 'running') void showWidget();
-    void isWidgetVisible().then(setTrackerPinned);
+    void useTrackerStore.getState().sync();
   }, [phase]);
 
   return (
@@ -163,26 +167,15 @@ function App() {
             {/* Fixed-footprint icon button (§2.2): the label lives in the
                 tooltip/aria-label so state changes never reflow the header. */}
             <button
-              onClick={() =>
-                void (async () => {
-                  const visible = await isWidgetVisible();
-                  if (visible) await hideWidget();
-                  else await showWidget();
-                  setTrackerPinned(!visible);
-                })()
-              }
-              aria-label={trackerPinned ? 'Unpin Tracker' : 'Pin Tracker to Screen'}
-              aria-pressed={trackerPinned}
+              onClick={() => void toggleTracker()}
+              aria-label={trackerOpen ? 'Unpin Tracker' : 'Pin Tracker to Screen'}
+              aria-pressed={trackerOpen}
               className={`h-7 w-8 shrink-0 rounded-md border text-sm leading-none transition ${
-                trackerPinned
+                trackerOpen
                   ? 'border-amber-500/60 bg-amber-500/15'
                   : 'border-edge hover:bg-raised'
               }`}
-              title={
-                trackerPinned
-                  ? 'Unpin Tracker — close the floating current-task window'
-                  : 'Pin Tracker to Screen — a small window with your current task and timer that floats on top of other apps'
-              }
+              title={trackerTooltip(trackerOpen)}
             >
               📌
             </button>
@@ -230,6 +223,7 @@ function App() {
       <ConfirmMoveDialog />
       <UpdateDialog />
       <EnforcementDialog />
+      {!isTauri() && <WebTrackerPortal />}
     </main>
   );
 }
