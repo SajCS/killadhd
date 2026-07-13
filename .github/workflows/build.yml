@@ -10,6 +10,10 @@ on:
   pull_request:
     branches: [main]
 
+# The release step creates GitHub Releases and uploads assets.
+permissions:
+  contents: write
+
 jobs:
   test:
     name: Lint & test
