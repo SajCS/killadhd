@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { addMinutes, differenceInMinutes, format, parseISO } from 'date-fns';
 import { defaultDeadline, requiresDeadline } from '../logic/deadline';
-import { roundDuration, SLOT_MINUTES } from '../logic/time';
+import { SLOT_MINUTES } from '../logic/time';
 import { useTaskStore } from '../stores/taskStore';
 import type { Quadrant } from '../types';
 import { DeadlineField } from './DeadlineField';
@@ -123,7 +123,7 @@ export function QuickCreateDialog({ startIso, onClose }: QuickCreateDialogProps)
               // and typed end stay consistent).
               if (!e.target.value || !startDate) return;
               const minutes = differenceInMinutes(new Date(e.target.value), startDate);
-              if (minutes > 0) setDuration(roundDuration(minutes));
+              if (minutes > 0) setDuration(minutes); // exact — §4
             }}
             className="rounded-lg border border-edge bg-field px-2 py-1.5 text-sm text-body outline-none focus:border-edge-strong"
           />

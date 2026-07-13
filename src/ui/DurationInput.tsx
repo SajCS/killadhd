@@ -1,12 +1,13 @@
 /**
- * Duration entry (DESIGN_CALENDAR.md §2.2) as separate hours + minutes
- * fields. Plain text inputs holding what the user typed — no padding, no
- * masking, deletable to empty while editing. The combined duration is
- * committed on blur: digits only, rounded to the slot grid (15 minutes) (nearest,
- * ties up, minimum one slot).
+ * Duration entry (DESIGN_CALENDAR.md §2.2; DESIGN_V3.md §4) as separate
+ * hours + minutes fields. Plain text inputs holding what the user typed —
+ * no padding, no masking, deletable to empty while editing.
+ *
+ * The user's value is honored EXACTLY (29 minutes stays 29) — 15-minute
+ * alignment applies only to automated placement, never to typed durations.
  */
 import { useRef, useState } from 'react';
-import { formatDuration, roundDuration } from '../logic/time';
+import { formatDuration } from '../logic/time';
 
 interface DurationInputProps {
   /** Committed duration in minutes. */
@@ -38,7 +39,8 @@ export function DurationInput({ value, onChange, disabled }: DurationInputProps)
   }
 
   function commit(nextHoursText: string, nextMinutesText: string) {
-    const minutes = roundDuration(toInt(nextHoursText) * 60 + toInt(nextMinutesText));
+    // Exact as typed (§4); just never zero-length.
+    const minutes = Math.max(toInt(nextHoursText) * 60 + toInt(nextMinutesText), 1);
     setHoursText(String(Math.floor(minutes / 60)));
     setMinutesText(String(minutes % 60));
     if (minutes !== lastCommitted.current) {

@@ -94,7 +94,9 @@ export function freeSlots(
       addMinutes(start, durationMinutes) <= gap.end
     ) {
       options.push({ start, end: addMinutes(start, durationMinutes) });
-      start = addMinutes(start, durationMinutes); // slice the gap task-sized
+      // Slice the gap task-sized, but keep every OFFERED start on the
+      // 15-min grid (DESIGN_V3 §4: automation aligns; user values don't).
+      start = snapToNextSlot(addMinutes(start, durationMinutes));
       inGap += 1;
     }
     if (options.length >= maxTotal) break;

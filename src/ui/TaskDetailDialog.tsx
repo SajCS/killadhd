@@ -9,7 +9,6 @@
 import { useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { defaultDeadline, requiresDeadline } from '../logic/deadline';
-import { roundDuration } from '../logic/time';
 import { useDetailStore } from '../stores/detailStore';
 import { useTaskStore } from '../stores/taskStore';
 import type { Quadrant, Task } from '../types';
@@ -102,7 +101,7 @@ function EditView({ task, done }: { task: Task; done(): void }) {
       patch.originalQuadrant = quadrant;
       patch.escalated = false;
     }
-    const newDuration = roundDuration(duration);
+    const newDuration = Math.max(Math.round(duration), 1); // exact as entered (§4)
     if (!task.scheduledStart || !start) patch.durationMinutes = newDuration;
     await updateTask(task.id, patch);
 

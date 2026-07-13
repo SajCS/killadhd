@@ -75,4 +75,10 @@ describe('freeSlots', () => {
     const slots = freeSlots([], DAY, 15, WINDOW, { maxPerGap: 2, maxTotal: 2 });
     expect(slots).toHaveLength(2);
   });
+
+  it('a 29-min task keeps its exact length; offered starts stay 15-min aligned (§4 v3)', () => {
+    const slots = freeSlots([], DAY, 29, WINDOW, { maxTotal: 3 });
+    // 08:00–08:29, then next grid start after 08:29 → 08:30, etc.
+    expect(times(slots)).toEqual(['08:00-08:29', '08:30-08:59', '09:00-09:29']);
+  });
 });
