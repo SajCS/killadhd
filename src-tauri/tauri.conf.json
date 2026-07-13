@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "KillADHD",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.sajcs.killadhd",
   "build": {
     "frontendDist": "../dist",
@@ -24,7 +24,7 @@
       },
       {
         "label": "widget",
-        "title": "KillADHD — Current Task",
+        "title": "KillADHD \u2014 Current Task",
         "url": "index.html?widget=1",
         "width": 280,
         "height": 120,
@@ -50,6 +50,15 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZCRjg5OUVDNEEwNUQwQzkKUldUSjBBVks3Sm40KzE0cmFWTTgyTjd2NXA2bkl2MHFETmhyand2bldJeWVXczNIVzdabEc4UUsK",
+      "endpoints": [
+        "https://github.com/SajCS/killadhd/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

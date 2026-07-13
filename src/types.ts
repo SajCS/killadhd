@@ -54,6 +54,7 @@ export interface Settings {
   dayStartsAt: string; // "08:00" — start of the daily active window
   dayEndsAt: string; // "23:00" — end-of-day boundary
   theme: ThemeMode; // DESIGN_CALENDAR §7 — default 'system'
+  autoUpdate: boolean; // DESIGN_V2 §1 — default true
   alarmSound: string; // sound to play on timer expiry
   defaultExtensions: number[]; // e.g. [5, 10, 15]
   widgetPinned: boolean; // Phase 3
@@ -64,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dayStartsAt: '08:00',
   dayEndsAt: '23:00',
   theme: 'system',
+  autoUpdate: true,
   alarmSound: 'beep',
   defaultExtensions: [5, 10, 15],
   widgetPinned: false,

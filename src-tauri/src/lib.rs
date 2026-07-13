@@ -36,12 +36,22 @@ fn migrations() -> Vec<Migration> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  #[allow(unused_mut)]
+  let mut builder = tauri::Builder::default()
     .plugin(
       tauri_plugin_sql::Builder::default()
         .add_migrations("sqlite:killadhd.db", migrations())
         .build(),
     )
+    .plugin(tauri_plugin_process::init());
+
+  // Auto-update (DESIGN_V2 §1.1): a desktop-only capability.
+  #[cfg(desktop)]
+  {
+    builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+  }
+
+  builder
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(

@@ -13,7 +13,9 @@ import { GuidanceFooter } from './ui/GuidanceFooter';
 import { SuggestionsDialog } from './ui/SuggestionsDialog';
 import { TaskForm } from './ui/TaskForm';
 import { TaskList } from './ui/TaskList';
+import { UpdateDialog } from './ui/UpdateDialog';
 import { applyTheme, THEME_CYCLE, THEME_LABEL, watchSystemTheme } from './ui/theme';
+import { useUpdateStore } from './stores/updateStore';
 import { byPlanOrder } from './logic/scheduler';
 import { emitWidgetState, hideWidget, isWidgetVisible, showWidget } from './widget/widgetSync';
 
@@ -44,6 +46,15 @@ function App() {
     // Restore any persisted timer once tasks are loaded (§9.4).
     void hydrate().then(() => useTimerStore.getState().restore());
   }, [hydrate]);
+
+  // Auto-update (DESIGN_V2 §1): check on launch and every 4 hours.
+  useEffect(() => {
+    if (!loaded) return;
+    const check = () => void useUpdateStore.getState().check();
+    check();
+    const id = setInterval(check, 4 * 60 * 60_000);
+    return () => clearInterval(id);
+  }, [loaded]);
 
   // Theme (§7): apply the persisted choice and follow the OS in system mode.
   useEffect(() => {
@@ -205,6 +216,7 @@ function App() {
       <SuggestionsDialog />
       <DeadlineConflictDialog />
       <ConfirmMoveDialog />
+      <UpdateDialog />
       <EnforcementDialog />
     </main>
   );

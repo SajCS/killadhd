@@ -4,6 +4,8 @@
  * report-an-issue link, and a supportive pointer to external ADHD resources.
  */
 import { useState } from 'react';
+import { useTaskStore } from '../stores/taskStore';
+import { APP_VERSION } from '../update/updater';
 
 const REPO_URL = 'https://github.com/SajCS/killadhd';
 const GUIDE_URL = `${REPO_URL}/blob/main/USER_GUIDE.md`;
@@ -13,6 +15,8 @@ const linkClass = 'underline decoration-dotted underline-offset-2 transition hov
 
 export function GuidanceFooter() {
   const [explainerOpen, setExplainerOpen] = useState(false);
+  const autoUpdate = useTaskStore((s) => s.settings.autoUpdate);
+  const saveSettings = useTaskStore((s) => s.saveSettings);
 
   return (
     <footer className="border-t border-edge pt-3 text-xs text-faint">
@@ -33,6 +37,21 @@ export function GuidanceFooter() {
         <a href={ISSUES_URL} target="_blank" rel="noreferrer" className={linkClass}>
           Report an issue
         </a>
+        <span className="ml-auto flex items-center gap-3">
+          <label
+            className="flex cursor-pointer items-center gap-1.5"
+            title="When on, new versions install in the background and apply on restart. When off, you're asked first."
+          >
+            <input
+              type="checkbox"
+              checked={autoUpdate}
+              onChange={(e) => void saveSettings({ autoUpdate: e.target.checked })}
+              className="h-3.5 w-3.5 accent-emerald-500"
+            />
+            auto-update
+          </label>
+          <span title="App version">v{APP_VERSION}</span>
+        </span>
       </nav>
 
       {explainerOpen && (
