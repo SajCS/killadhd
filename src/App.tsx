@@ -41,7 +41,8 @@ function App() {
   const remainingMs = useTimerStore((s) => s.remainingMs);
 
   useEffect(() => {
-    void hydrate();
+    // Restore any persisted timer once tasks are loaded (§9.4).
+    void hydrate().then(() => useTimerStore.getState().restore());
   }, [hydrate]);
 
   // Theme (§7): apply the persisted choice and follow the OS in system mode.

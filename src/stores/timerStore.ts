@@ -9,6 +9,7 @@
  */
 import { create } from 'zustand';
 import { extendPlacement, remainingMinutes, startNowPlacement } from '../logic/scheduler';
+import { clearTimerSnapshot, loadTimerSnapshot, saveTimerSnapshot } from './timerPersist';
 import { dayWindowOf, useTaskStore } from './taskStore';
 
 export type TimerPhase = 'idle' | 'running' | 'expired';
@@ -24,6 +25,12 @@ interface TimerState {
   remainingMs: number;
 
   start(taskId: string, now?: number): Promise<void>;
+  /**
+   * Restore a persisted timer after an app restart (§9.4). Time elapsed
+   * while closed counts as elapsed; an expired-in-absence timer surfaces
+   * the decision dialog immediately.
+   */
+  restore(now?: number): Promise<void>;
   tick(now?: number): Promise<void>;
   /** "Need more time": grant +N minutes and push the rest of the day back. */
   extend(minutes: number, now?: number): Promise<void>;
@@ -69,7 +76,47 @@ export const useTimerStore = create<TimerState>((set, get) => ({
       segmentStartedAt: now,
       remainingMs,
     });
+    saveTimerSnapshot({ activeTaskId: taskId, endsAt: now + remainingMs, segmentStartedAt: now });
     if (remainingMs <= 0) await get().tick(now);
+  },
+
+  async restore(now = Date.now()) {
+    if (get().phase !== 'idle') return;
+    const snapshot = loadTimerSnapshot();
+    const { tasks, updateTask } = useTaskStore.getState();
+
+    const task = snapshot ? tasks.find((t) => t.id === snapshot.activeTaskId) : undefined;
+    if (!snapshot || !task || task.status !== 'active') {
+      // No live timer to resume: an 'active' task without one is stale
+      // state from a crash — put it back to pending.
+      clearTimerSnapshot();
+      for (const t of tasks.filter((t) => t.status === 'active')) {
+        await updateTask(t.id, { status: 'pending' });
+      }
+      return;
+    }
+
+    if (now < snapshot.endsAt) {
+      set({
+        phase: 'running',
+        activeTaskId: snapshot.activeTaskId,
+        endsAt: snapshot.endsAt,
+        segmentStartedAt: snapshot.segmentStartedAt,
+        remainingMs: snapshot.endsAt - now,
+      });
+      return;
+    }
+
+    // Ran out while the app was closed: bank the whole segment and demand
+    // the decision right away.
+    set({
+      phase: 'expired',
+      activeTaskId: snapshot.activeTaskId,
+      endsAt: snapshot.endsAt,
+      segmentStartedAt: null,
+      remainingMs: 0,
+    });
+    await accumulateElapsed(snapshot.activeTaskId, snapshot.segmentStartedAt, snapshot.endsAt);
   },
 
   async tick(now = Date.now()) {
@@ -116,6 +163,11 @@ export const useTimerStore = create<TimerState>((set, get) => ({
       segmentStartedAt: now,
       remainingMs: minutes * 60_000,
     });
+    saveTimerSnapshot({
+      activeTaskId,
+      endsAt: now + minutes * 60_000,
+      segmentStartedAt: now,
+    });
   },
 
   async completeActive(now = Date.now()) {
@@ -130,6 +182,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
       status: 'completed',
       completedAt: new Date(now).toISOString(),
     });
+    clearTimerSnapshot();
     set({ phase: 'idle', activeTaskId: null, endsAt: null, segmentStartedAt: null, remainingMs: 0 });
   },
 
@@ -142,6 +195,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     }
     const { updateTask } = useTaskStore.getState();
     await updateTask(activeTaskId, { status: 'pending' });
+    clearTimerSnapshot();
     set({ phase: 'idle', activeTaskId: null, endsAt: null, segmentStartedAt: null, remainingMs: 0 });
   },
 }));
