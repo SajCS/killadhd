@@ -11,6 +11,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin, { Draggable } from '@fullcalendar/interaction';
 import type { EventInput } from '@fullcalendar/core';
 import { addDays, differenceInMinutes, formatISO } from 'date-fns';
+import { backlogAgeDays, BACKLOG_SOFT_CAP, STALE_BACKLOG_DAYS, staleBacklogTasks } from '../logic/backlog';
 import { freeSlots } from '../logic/freeSlots';
 import { roundDuration, snapToNextSlot } from '../logic/time';
 import { dayWindowOf, useTaskStore } from '../stores/taskStore';
@@ -50,11 +51,19 @@ function taskToEvent(t: Task): EventInput {
 
 function BacklogItem({ task }: { task: Task }) {
   const meta = QUADRANT_META[task.quadrant];
+  const ageDays = backlogAgeDays(task, new Date());
+  const stale = ageDays >= STALE_BACKLOG_DAYS;
   return (
     <li
       data-task-id={task.id}
-      className="ka-backlog-item flex cursor-grab items-center gap-2 rounded-lg border border-edge bg-panel px-2.5 py-1.5 active:cursor-grabbing"
-      title={`${meta.label} — drag onto the calendar, or use the buttons`}
+      className={`ka-backlog-item flex cursor-grab items-center gap-2 rounded-lg border bg-panel px-2.5 py-1.5 active:cursor-grabbing ${
+        stale ? 'border-amber-500/50' : 'border-edge'
+      }`}
+      title={
+        stale
+          ? `${meta.label} — waiting ${ageDays} days. Give it a slot, start it, or let it go — all three count as a decision.`
+          : `${meta.label} — drag onto the calendar, or use the buttons`
+      }
     >
       <span className={`h-2 w-2 shrink-0 rounded-full ${meta.dot}`} />
       <span className="min-w-0 flex-1 truncate text-xs text-body">{task.title}</span>
@@ -220,6 +229,20 @@ export function CalendarView() {
         <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-faint">
           Backlog — drag onto the calendar ({backlog.length})
         </h3>
+        {staleBacklogTasks(tasks, new Date()).length > 0 && (
+          <p className="mb-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+            {staleBacklogTasks(tasks, new Date()).length === 1
+              ? 'One task has been'
+              : `${staleBacklogTasks(tasks, new Date()).length} tasks have been`}{' '}
+            waiting a while (outlined below). Scheduling, starting, or dropping each one all
+            count as progress — pick whichever feels right.
+          </p>
+        )}
+        {backlog.length > BACKLOG_SOFT_CAP && (
+          <p className="mb-1.5 text-xs text-faint">
+            That's a big backlog — it might be lighter to drop a few than to carry them all.
+          </p>
+        )}
         {backlog.length === 0 ? (
           <p className="rounded-lg border border-dashed border-edge px-3 py-3 text-center text-xs text-faint">
             Nothing unscheduled. Add a task without a start time and it lands here.
