@@ -34,31 +34,45 @@ anyone who struggles the same way.
 - ⏱️ **Timed tasks** with an enforcement loop: time's up → alarm → *Done* or
   *+5 / +10 / +15 / custom*, re-prompting until you decide.
 - 🔀 **Automatic push-back** — extend one task and whatever it collides with snaps
-  to the next 5-minute block, after you confirm.
-- 🗓️ **Calendar** — Day / Week / Month views with 5-minute slots; drag to move,
+  to the next 15-minute block, after you confirm.
+- 🗓️ **Calendar** — Day / Week / Month views with 15-minute slots; drag to move,
   drag edges to resize, drag backlog tasks onto the grid. Every move is confirmed
   before other tasks shift, and there's a one-click **undo**.
 - ▶️ **Start now** — start any task at the current minute; conflicting tasks are
-  pushed to the next 5-minute block (with a confirmation first).
+  pushed to the next 15-minute block (with a confirmation first).
+- 🔍 **Task detail & edit** — click any task (list or calendar) for a full card;
+  the pencil edits every field, and edits re-run the scheduling rules.
+- 🆕 **Click-to-create** — click any empty calendar slot to create a task there,
+  start pre-filled, end always derived from start + duration.
+- 🧠 **Smart free slots** — KillADHD proposes bookable, task-sized gaps in your
+  day; one tap schedules. You still choose.
 - 🎯 **Eisenhower priorities** — *Do First* (red), *Schedule* (blue),
   *Quick / Delegate* (amber), *Whenever* (grey), with hover explanations.
-- 📅 **Deadlines, day window & roll-over** — set when your day starts and ends;
-  overflow rolls to tomorrow morning; deadline conflicts are surfaced, not buried.
-- ⬆️ **Priority escalation** — important-but-not-urgent tasks become urgent as their
-  deadline approaches.
+- 📅 **Deadlines that keep you honest** — required for everything except
+  *Whenever* (defaulting to the end of the task's day), with quick presets;
+  deadline-day tasks jump to *Do First* with a "what changed" note.
+- ↩️ **Session undo** — every schedule change since opening the calendar can be
+  walked back one step at a time.
 - 🌗 **Light / dark / system theme** — persisted, WCAG-AA-checked in both modes.
-- 🪟 **Pin Tracker to Screen** — an always-on-top floating tracker that keeps the
-  current task visible over every other app, and survives an app restart.
+- 🪟 **Pin Tracker to Screen** — a floating tracker with the current task and
+  timer: true always-on-top on desktop; a Document picture-in-picture window on
+  the web build.
+- 📈 **Progress review** — a weekly score (optional) with history and small
+  charts: completions, on-time vs late, and focus time. Encouraging by design.
+- 🔄 **Auto-update** — signed updates install in the background (or ask first —
+  your choice); your local data is never touched.
 - 🤖 **Smart suggestions** *(optional)* — when the day is over-full, KillADHD
   proposes what to defer.
 
 ## Status
 
 The enforcing core is implemented: timers with a non-dismissable enforcement
-dialog, automatic push-back, scheduling intelligence (deadlines, end-of-day
-roll-over, priority escalation), a calendar with drag-to-reschedule and Start
-now, light/dark theming, the always-on-top CurrentTaskView tracker, and greedy
-day-plan suggestions. A mobile companion with a lock-screen task view and
+dialog, automatic push-back, scheduling intelligence (required deadlines,
+same-day escalation, end-of-day roll-over), a 15-minute calendar with
+drag-to-reschedule, click-to-create, smart free-slot suggestions and
+session-scoped undo, task detail/edit everywhere, light/dark theming, the
+floating tracker (native always-on-top on desktop, picture-in-picture on web),
+signed auto-updates, and a weekly progress review. A mobile companion with a lock-screen task view and
 optional end-to-end-encrypted multi-device sync are planned for a later phase
 and are **not** part of the current build.
 
