@@ -7,10 +7,12 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { addDays, format, formatISO, isSameDay, parseISO, set, startOfDay } from 'date-fns';
+import { defaultDeadline, requiresDeadline } from '../logic/deadline';
 import { freeSlots } from '../logic/freeSlots';
 import { snapToNextSlot, SLOT_MINUTES } from '../logic/time';
 import { useTaskStore } from '../stores/taskStore';
 import type { Quadrant } from '../types';
+import { DeadlineField } from './DeadlineField';
 import { DurationInput } from './DurationInput';
 import { QUADRANT_META, QUADRANTS } from './quadrant';
 import { requestPlaceAt, requestStartNow } from './scheduleActions';
@@ -74,12 +76,19 @@ export function TaskForm() {
   async function create(): Promise<string | null> {
     const trimmed = title.trim();
     if (!trimmed || duration <= 0) return null;
+    // §7.1: every category except Whenever needs a deadline; unset ones
+    // default to the end of the task's day (chosen start day, else today).
+    const deadline = doneBy
+      ? new Date(doneBy).toISOString()
+      : requiresDeadline(quadrant)
+        ? defaultDeadline(startTimeIso ?? undefined, dayEndsAt, new Date())
+        : undefined;
     const task = await addTask({
       title: trimmed,
       notes: notes.trim() || undefined,
       durationMinutes: duration,
       quadrant,
-      doneByLatest: doneBy ? new Date(doneBy).toISOString() : undefined,
+      doneByLatest: deadline,
     });
     return task.id;
   }
@@ -229,24 +238,15 @@ export function TaskForm() {
         )}
       </div>
 
-      <div className="flex gap-2">
-        <input
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Notes (optional)"
-          aria-label="Notes"
-          className="min-w-0 flex-1 rounded-lg border border-edge bg-field px-3 py-2 text-sm text-body outline-none focus:border-edge-strong"
-        />
-        <label className="flex items-center gap-1.5 text-xs text-faint">
-          deadline
-          <input
-            type="datetime-local"
-            value={doneBy}
-            onChange={(e) => setDoneBy(e.target.value)}
-            className="rounded-lg border border-edge bg-field px-2 py-2 text-sm text-muted outline-none focus:border-edge-strong"
-          />
-        </label>
-      </div>
+      <input
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        placeholder="Notes (optional)"
+        aria-label="Notes"
+        className="w-full rounded-lg border border-edge bg-field px-3 py-2 text-sm text-body outline-none focus:border-edge-strong"
+      />
+
+      <DeadlineField value={doneBy} onChange={setDoneBy} required={requiresDeadline(quadrant)} />
 
       <div className="flex gap-2">
         <button

@@ -48,6 +48,13 @@ function TaskItem({ task }: { task: Task }) {
       >
         <p className="truncate text-sm text-body">
           {task.title}
+          {task.hasUnseenUpdate && (
+            <span
+              className="ml-2 inline-block h-2 w-2 animate-pulse rounded-full bg-blue-500 align-middle"
+              title={task.lastUpdateReason ?? 'This task changed — open it to see what happened'}
+              aria-label="Task updated"
+            />
+          )}
           {task.escalated && (
             <span
               className="ml-2 rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-600 dark:text-red-400"

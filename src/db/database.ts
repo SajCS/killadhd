@@ -25,6 +25,8 @@ interface TaskRow {
   escalated: number;
   deferral_count: number;
   sort_order: number;
+  has_unseen_update: number;
+  last_update_reason: string | null;
 }
 
 function rowToTask(row: TaskRow): Task {
@@ -46,6 +48,8 @@ function rowToTask(row: TaskRow): Task {
     escalated: row.escalated !== 0,
     deferralCount: row.deferral_count,
     sortOrder: row.sort_order,
+    hasUnseenUpdate: row.has_unseen_update !== 0,
+    lastUpdateReason: row.last_update_reason ?? undefined,
   };
 }
 
@@ -76,14 +80,15 @@ async function sqliteBackend(): Promise<Backend> {
            scheduled_start, scheduled_end, done_by_latest,
            status, elapsed_minutes, extensions_minutes,
            created_at, completed_at, original_quadrant, escalated,
-           deferral_count, sort_order
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+           deferral_count, sort_order, has_unseen_update, last_update_reason
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
          ON CONFLICT(id) DO UPDATE SET
            title=$2, notes=$3, duration_minutes=$4, quadrant=$5,
            scheduled_start=$6, scheduled_end=$7, done_by_latest=$8,
            status=$9, elapsed_minutes=$10, extensions_minutes=$11,
            created_at=$12, completed_at=$13, original_quadrant=$14,
-           escalated=$15, deferral_count=$16, sort_order=$17`,
+           escalated=$15, deferral_count=$16, sort_order=$17,
+           has_unseen_update=$18, last_update_reason=$19`,
         [
           t.id,
           t.title,
@@ -102,6 +107,8 @@ async function sqliteBackend(): Promise<Backend> {
           t.escalated ? 1 : 0,
           t.deferralCount,
           t.sortOrder,
+          t.hasUnseenUpdate ? 1 : 0,
+          t.lastUpdateReason ?? null,
         ],
       );
     },

@@ -35,6 +35,11 @@ export interface Task {
   originalQuadrant: Quadrant; // so we know it was escalated, not user-set
   escalated: boolean;
 
+  // "What changed" indicator (DESIGN_V2 §7.4): set by automatic changes,
+  // cleared when the user opens the task and sees the explanation.
+  hasUnseenUpdate: boolean;
+  lastUpdateReason?: string;
+
   // How many times the task has been pushed to a later day (used by the
   // escalation "repeatedly deferred" trigger and the greedy planner).
   deferralCount: number;
@@ -88,6 +93,7 @@ export function newTask(
     createdAt: new Date().toISOString(),
     originalQuadrant: fields.quadrant,
     escalated: false,
+    hasUnseenUpdate: false,
     deferralCount: 0,
     sortOrder: fields.sortOrder ?? 0,
   };

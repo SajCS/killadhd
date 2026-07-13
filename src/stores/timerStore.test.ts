@@ -22,6 +22,7 @@ function seedTask(overrides: Partial<Task> = {}): Task {
     createdAt: new Date(T0 - 3_600_000 + counter).toISOString(),
     originalQuadrant: 'urgent-important',
     escalated: false,
+    hasUnseenUpdate: false,
     deferralCount: 0,
     sortOrder: counter,
     ...overrides,

@@ -18,6 +18,7 @@ function makeTask(overrides: Partial<Task> = {}): Task {
     extensionsMinutes: 0,
     createdAt: '2026-07-12T09:00:00Z',
     escalated: false,
+    hasUnseenUpdate: false,
     deferralCount: 0,
     sortOrder: counter,
     originalQuadrant: quadrant,

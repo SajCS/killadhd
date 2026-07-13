@@ -22,6 +22,7 @@ function expiredState(): void {
     createdAt: new Date(T0).toISOString(),
     originalQuadrant: 'urgent-important',
     escalated: false,
+    hasUnseenUpdate: false,
     deferralCount: 0,
     sortOrder: 1,
   };

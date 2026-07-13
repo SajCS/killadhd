@@ -34,6 +34,7 @@ function taskToEvent(t: Task): EventInput {
   if (t.status === 'completed') classNames.push('ka-completed');
   if (t.status === 'active') classNames.push('ka-active');
   if (t.escalated) classNames.push('ka-escalated');
+  if (t.hasUnseenUpdate) classNames.push('ka-updated');
 
   return {
     id: t.id,

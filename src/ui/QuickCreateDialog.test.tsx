@@ -5,7 +5,7 @@
  * the end is derived, and saving places the task at that time.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatISO, parseISO } from 'date-fns';
 import { SLOT_MINUTES } from '../logic/time';
@@ -35,10 +35,10 @@ describe('QuickCreateDialog', () => {
     expect((screen.getByLabelText('Duration minutes') as HTMLInputElement).value).toBe(
       String(SLOT_MINUTES),
     );
-    expect(screen.getByText(/ends 1:15pm \(start \+ duration\)/i)).toBeTruthy();
+    expect((screen.getByLabelText('End time') as HTMLInputElement).value).toBe('2026-07-14T13:15');
   });
 
-  it('the derived end follows a duration change', async () => {
+  it('the derived end follows a duration change, and a typed end sets the duration (§7.3)', async () => {
     const user = userEvent.setup();
     render(<QuickCreateDialog startIso={START} onClose={() => {}} />);
 
@@ -46,8 +46,13 @@ describe('QuickCreateDialog', () => {
     await user.clear(minutes);
     await user.type(minutes, '45');
     await user.tab();
+    expect((screen.getByLabelText('End time') as HTMLInputElement).value).toBe('2026-07-14T13:45');
 
-    expect(screen.getByText(/ends 1:45pm/i)).toBeTruthy();
+    // Typing an end works too: duration follows (start + duration = end).
+    const end = screen.getByLabelText('End time') as HTMLInputElement;
+    fireEvent.change(end, { target: { value: '2026-07-14T14:30' } });
+    expect((screen.getByLabelText('Duration minutes') as HTMLInputElement).value).toBe('30');
+    expect((screen.getByLabelText('Duration hours') as HTMLInputElement).value).toBe('1');
   });
 
   it('saving creates the task and schedules it at the chosen slot', async () => {

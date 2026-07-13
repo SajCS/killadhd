@@ -31,6 +31,15 @@ fn migrations() -> Vec<Migration> {
       );
     ",
     kind: MigrationKind::Up,
+  },
+  Migration {
+    version: 2,
+    description: "add unseen-update indicator columns (DESIGN_V2 §7.4)",
+    sql: "
+      ALTER TABLE tasks ADD COLUMN has_unseen_update INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE tasks ADD COLUMN last_update_reason TEXT;
+    ",
+    kind: MigrationKind::Up,
   }]
 }
 

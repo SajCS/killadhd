@@ -8,6 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
+import { defaultDeadline, requiresDeadline } from '../logic/deadline';
 import { roundDuration } from '../logic/time';
 import { useDetailStore } from '../stores/detailStore';
 import { useTaskStore } from '../stores/taskStore';
@@ -79,10 +80,21 @@ function EditView({ task, done }: { task: Task; done(): void }) {
   const [deadline, setDeadline] = useState(toLocalInput(task.doneByLatest));
 
   async function save() {
+    // §7.1: non-Whenever tasks keep a deadline; a cleared one re-defaults
+    // to the end of the task's day.
+    const doneByLatest = deadline
+      ? new Date(deadline).toISOString()
+      : requiresDeadline(quadrant)
+        ? defaultDeadline(
+            start ? new Date(start).toISOString() : undefined,
+            useTaskStore.getState().settings.dayEndsAt,
+            new Date(),
+          )
+        : undefined;
     const patch: Partial<Task> = {
       title: title.trim() || task.title,
       notes: notes.trim() || undefined,
-      doneByLatest: deadline ? new Date(deadline).toISOString() : undefined,
+      doneByLatest,
     };
     if (quadrant !== task.quadrant) {
       // A manual priority choice becomes the new baseline (clears escalation).
@@ -197,6 +209,13 @@ export function TaskDetailDialog() {
     return () => window.removeEventListener('keydown', onKey);
   }, [taskId, close]);
 
+  // Opening the card acknowledges the "what changed" indicator (§7.4): the
+  // explanation below stays visible; the badge clears.
+  const updateTask = useTaskStore((s) => s.updateTask);
+  useEffect(() => {
+    if (task?.hasUnseenUpdate) void updateTask(task.id, { hasUnseenUpdate: false });
+  }, [task?.id, task?.hasUnseenUpdate, updateTask]);
+
   if (!task) return null;
 
   return (
@@ -231,6 +250,12 @@ export function TaskDetailDialog() {
             ✕
           </button>
         </div>
+
+        {task.lastUpdateReason && !editing && (
+          <p className="mt-2 rounded-lg border border-blue-500/40 bg-blue-500/10 px-3 py-2 text-xs text-blue-700 dark:text-blue-300">
+            {task.lastUpdateReason}
+          </p>
+        )}
 
         {editing ? (
           <EditView key={task.id} task={task} done={() => setEditing(false)} />

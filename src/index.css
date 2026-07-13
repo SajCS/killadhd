@@ -106,3 +106,8 @@ body {
   outline: 2px solid var(--body-text);
   outline-offset: 1px;
 }
+/* "What changed" indicator (DESIGN_V2 §7.4): cleared on opening the task. */
+.ka-updated {
+  outline: 2px dashed #3b82f6;
+  outline-offset: 1px;
+}

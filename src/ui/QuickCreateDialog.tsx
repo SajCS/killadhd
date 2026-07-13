@@ -5,10 +5,12 @@
  * derived end (start + duration — never typed, §7.3).
  */
 import { useState } from 'react';
-import { addMinutes, format, parseISO } from 'date-fns';
-import { SLOT_MINUTES } from '../logic/time';
+import { addMinutes, differenceInMinutes, format, parseISO } from 'date-fns';
+import { defaultDeadline, requiresDeadline } from '../logic/deadline';
+import { roundDuration, SLOT_MINUTES } from '../logic/time';
 import { useTaskStore } from '../stores/taskStore';
 import type { Quadrant } from '../types';
+import { DeadlineField } from './DeadlineField';
 import { DurationInput } from './DurationInput';
 import { QUADRANT_META, QUADRANTS } from './quadrant';
 import { requestPlaceAt } from './scheduleActions';
@@ -23,6 +25,7 @@ const toLocalInput = (iso: string) => format(parseISO(iso), "yyyy-MM-dd'T'HH:mm"
 
 export function QuickCreateDialog({ startIso, onClose }: QuickCreateDialogProps) {
   const addTask = useTaskStore((s) => s.addTask);
+  const dayEndsAt = useTaskStore((s) => s.settings.dayEndsAt);
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState(SLOT_MINUTES);
   const [quadrant, setQuadrant] = useState<Quadrant>('urgent-important');
@@ -35,11 +38,17 @@ export function QuickCreateDialog({ startIso, onClose }: QuickCreateDialogProps)
   async function save() {
     const trimmed = title.trim();
     if (!trimmed || !startDate) return;
+    // §7.1: non-Whenever tasks always get a deadline (default: end of day).
+    const doneByLatest = deadline
+      ? new Date(deadline).toISOString()
+      : requiresDeadline(quadrant)
+        ? defaultDeadline(startDate.toISOString(), dayEndsAt, new Date())
+        : undefined;
     const task = await addTask({
       title: trimmed,
       durationMinutes: duration,
       quadrant,
-      doneByLatest: deadline ? new Date(deadline).toISOString() : undefined,
+      doneByLatest,
     });
     onClose();
     requestPlaceAt(task.id, startDate.toISOString());
@@ -103,21 +112,25 @@ export function QuickCreateDialog({ startIso, onClose }: QuickCreateDialogProps)
           <DurationInput value={duration} onChange={setDuration} />
         </div>
 
-        <p className="text-xs text-muted">
-          {end
-            ? `Ends ${format(end, 'h:mmaaa')} (start + duration)`
-            : 'Pick a start time to see the end.'}
-        </p>
-
         <label className="flex items-center gap-3 text-xs text-faint">
-          <span className="w-16 shrink-0">deadline</span>
+          <span className="w-16 shrink-0">ends</span>
           <input
             type="datetime-local"
-            value={deadline}
-            onChange={(e) => setDeadline(e.target.value)}
+            aria-label="End time"
+            value={end ? format(end, "yyyy-MM-dd'T'HH:mm") : ''}
+            onChange={(e) => {
+              // §7.3: start+end is also fine — duration follows (end derived
+              // and typed end stay consistent).
+              if (!e.target.value || !startDate) return;
+              const minutes = differenceInMinutes(new Date(e.target.value), startDate);
+              if (minutes > 0) setDuration(roundDuration(minutes));
+            }}
             className="rounded-lg border border-edge bg-field px-2 py-1.5 text-sm text-body outline-none focus:border-edge-strong"
           />
+          <span>= start + duration</span>
         </label>
+
+        <DeadlineField value={deadline} onChange={setDeadline} required={requiresDeadline(quadrant)} />
 
         <div className="flex gap-2 pt-1">
           <button
