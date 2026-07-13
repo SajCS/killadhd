@@ -24,28 +24,28 @@ export const QUADRANTS: Quadrant[] = [
 export const QUADRANT_META: Record<Quadrant, QuadrantMeta> = {
   'urgent-important': {
     label: 'Do First',
-    help: 'Time-critical and high-impact — do these before anything else.',
+    help: 'Important and time-sensitive — a deadline is close and it matters. Do before anything else.',
     badge:
       'bg-red-500/15 text-red-700 border-red-500/40 dark:text-red-400',
     dot: 'bg-red-500',
   },
   'noturgent-important': {
     label: 'Schedule',
-    help: "High-impact but not time-critical — plan dedicated time so they don't become urgent.",
+    help: "Important but not yet time-sensitive — give it planned time so it doesn't turn into a last-minute rush.",
     badge:
       'bg-blue-500/15 text-blue-700 border-blue-500/40 dark:text-blue-400',
     dot: 'bg-blue-500',
   },
   'urgent-notimportant': {
     label: 'Quick / Delegate',
-    help: 'Time-sensitive but low-impact — do fast, batch, or hand off.',
+    help: 'Time-sensitive but not very important — do it fast, batch it, or hand it off.',
     badge:
       'bg-amber-500/15 text-amber-700 border-amber-500/40 dark:text-amber-400',
     dot: 'bg-amber-500',
   },
   'noturgent-notimportant': {
     label: 'Whenever',
-    help: "Low urgency and low impact — do when there's slack, or drop.",
+    help: 'Not important and not time-sensitive — do it when you have spare time, or drop it.',
     badge:
       'bg-zinc-500/15 text-zinc-600 border-zinc-500/40 dark:text-zinc-400',
     dot: 'bg-zinc-500',

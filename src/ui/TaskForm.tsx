@@ -207,7 +207,7 @@ export function TaskForm() {
           className="min-w-0 flex-1 rounded-lg border border-edge bg-field px-3 py-2 text-sm text-body outline-none focus:border-edge-strong"
         />
         <label className="flex items-center gap-1.5 text-xs text-faint">
-          due by
+          deadline
           <input
             type="datetime-local"
             value={doneBy}

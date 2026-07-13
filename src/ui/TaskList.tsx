@@ -55,7 +55,7 @@ function TaskItem({ task }: { task: Task }) {
           {schedule && <span className="ml-2">{schedule}</span>}
           {task.doneByLatest && (
             <span className="ml-2 text-muted">
-              due {format(parseISO(task.doneByLatest), 'EEE HH:mm')}
+              deadline {format(parseISO(task.doneByLatest), 'EEE HH:mm')}
             </span>
           )}
         </p>

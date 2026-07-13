@@ -160,6 +160,8 @@ function App() {
             >
               {THEME_LABEL[settings.theme]}
             </button>
+            {/* Fixed-footprint icon button (§2.2): the label lives in the
+                tooltip/aria-label so state changes never reflow the header. */}
             <button
               onClick={() =>
                 void (async () => {
@@ -169,10 +171,20 @@ function App() {
                   setTrackerPinned(!visible);
                 })()
               }
-              className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised hover:text-body"
-              title="The tracker is a small window that floats on top of other apps, showing your current task and its timer"
+              aria-label={trackerPinned ? 'Unpin Tracker' : 'Pin Tracker to Screen'}
+              aria-pressed={trackerPinned}
+              className={`h-7 w-8 shrink-0 rounded-md border text-sm leading-none transition ${
+                trackerPinned
+                  ? 'border-amber-500/60 bg-amber-500/15'
+                  : 'border-edge hover:bg-raised'
+              }`}
+              title={
+                trackerPinned
+                  ? 'Unpin Tracker — close the floating current-task window'
+                  : 'Pin Tracker to Screen — a small window with your current task and timer that floats on top of other apps'
+              }
             >
-              {trackerPinned ? '📌 Unpin Tracker' : '📌 Pin Tracker to Screen'}
+              📌
             </button>
             <span className="text-xs text-faint">local · enforcing · yours</span>
           </div>

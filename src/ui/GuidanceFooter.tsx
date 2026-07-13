@@ -6,12 +6,31 @@
 import { useState } from 'react';
 import { useTaskStore } from '../stores/taskStore';
 import { APP_VERSION } from '../update/updater';
+import { openExternal } from './openExternal';
 
 const REPO_URL = 'https://github.com/SajCS/killadhd';
-const GUIDE_URL = `${REPO_URL}/blob/main/USER_GUIDE.md`;
+const GUIDE_URL = `${REPO_URL}/blob/main/docs/USER_GUIDE.md`;
 const ISSUES_URL = `${REPO_URL}/issues`;
 
 const linkClass = 'underline decoration-dotted underline-offset-2 transition hover:text-body';
+
+/** External link that works from both the Tauri webview and a browser tab. */
+function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => {
+        e.preventDefault();
+        openExternal(href);
+      }}
+      className={linkClass}
+    >
+      {children}
+    </a>
+  );
+}
 
 export function GuidanceFooter() {
   const [explainerOpen, setExplainerOpen] = useState(false);
@@ -21,9 +40,7 @@ export function GuidanceFooter() {
   return (
     <footer className="border-t border-edge pt-3 text-xs text-faint">
       <nav aria-label="Help and guidance" className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <a href={GUIDE_URL} target="_blank" rel="noreferrer" className={linkClass}>
-          User Guide
-        </a>
+        <ExternalLink href={GUIDE_URL}>User Guide</ExternalLink>
         <button
           onClick={() => setExplainerOpen((o) => !o)}
           className={linkClass}
@@ -31,12 +48,8 @@ export function GuidanceFooter() {
         >
           How KillADHD works
         </button>
-        <a href={REPO_URL} target="_blank" rel="noreferrer" className={linkClass}>
-          Source code
-        </a>
-        <a href={ISSUES_URL} target="_blank" rel="noreferrer" className={linkClass}>
-          Report an issue
-        </a>
+        <ExternalLink href={REPO_URL}>Source code</ExternalLink>
+        <ExternalLink href={ISSUES_URL}>Report an issue</ExternalLink>
         <span className="ml-auto flex items-center gap-3">
           <label
             className="flex cursor-pointer items-center gap-1.5"

@@ -43,7 +43,8 @@ pub fn run() {
         .add_migrations("sqlite:killadhd.db", migrations())
         .build(),
     )
-    .plugin(tauri_plugin_process::init());
+    .plugin(tauri_plugin_process::init())
+    .plugin(tauri_plugin_opener::init());
 
   // Auto-update (DESIGN_V2 §1.1): a desktop-only capability.
   #[cfg(desktop)]
