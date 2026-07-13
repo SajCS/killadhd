@@ -13,23 +13,21 @@ open an issue and let's talk.
 - **Report bugs** — open an issue with steps to reproduce, your OS, and what you
   expected.
 - **Suggest features** — open an issue describing the problem you're trying to solve
-  (not just the solution). Check [DESIGN.md](DESIGN.md) first to see if it's already
-  planned or intentionally out of scope.
-- **Improve docs** — fixes to the README, user guide, or design doc are always
-  welcome.
+  (not just the solution), so we can talk through whether it fits the project's scope.
+- **Improve docs** — fixes to the README or user guide are always welcome.
 - **Write code** — see below.
 
 ## Good first contributions
 
 The **pure logic modules** (`scheduler`, `priority`, `suggestions`) are the best
-place to start. They're well-specified in [DESIGN.md §7](DESIGN.md), have no UI or
-database entanglement, and are ideal for test-driven contributions. Adding edge-case
-tests to these modules is genuinely valuable.
+place to start. They have no UI or database entanglement, and are ideal for
+test-driven contributions. Adding edge-case tests to these modules is genuinely
+valuable.
 
 ## Development setup
 
-See the [README](README.md#getting-started-development) for prerequisites and how to
-run the app and tests.
+See the [README](../README.md#getting-started-development) for prerequisites and how
+to run the app and tests.
 
 ```bash
 npm install
@@ -73,4 +71,4 @@ By participating you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md)
 ## License
 
 By contributing, you agree that your contributions will be licensed under the
-project's [MIT License](LICENSE).
+project's [MIT License](../LICENSE).

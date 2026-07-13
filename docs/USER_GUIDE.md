@@ -1,7 +1,7 @@
 # KillADHD — User Guide
 
 This guide explains how to use KillADHD day to day. It assumes the app is installed
-and running. For build/development instructions, see the [README](README.md).
+and running. For build/development instructions, see the [README](../README.md).
 
 ---
 

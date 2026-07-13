@@ -7,7 +7,7 @@
 Tasks have timers. When time runs out, KillADHD makes you decide: *done, or more time?*
 Adding time pushes everything else back. Nothing gets quietly ignored.
 
-[Design](DESIGN.md) · [User Guide](USER_GUIDE.md) · [Contributing](CONTRIBUTING.md)
+[User Guide](docs/USER_GUIDE.md) · [Contributing](.github/CONTRIBUTING.md)
 
 </div>
 
@@ -52,18 +52,15 @@ anyone who struggles the same way.
 - 🤖 **Smart suggestions** *(optional)* — when the day is over-full, KillADHD
   proposes what to defer.
 
-> See [DESIGN.md](DESIGN.md) for the full specification and the phased roadmap.
-
 ## Status
 
-Phases 1–4 of the [design](DESIGN.md) plus the
-[calendar addendum](DESIGN_CALENDAR.md) (Phase 2.5) are implemented: the
-enforcing core (timers, enforcement dialog, push-back), scheduling intelligence
-(deadlines, end-of-day roll-over, priority escalation), the calendar with
-drag-to-reschedule and Start now, light/dark theming, the always-on-top
-CurrentTaskView widget, and greedy day-plan suggestions. A mobile companion with a lock-screen
-task view and optional end-to-end-encrypted multi-device sync are planned for a
-later phase and are **not** part of the current build.
+The enforcing core is implemented: timers with a non-dismissable enforcement
+dialog, automatic push-back, scheduling intelligence (deadlines, end-of-day
+roll-over, priority escalation), a calendar with drag-to-reschedule and Start
+now, light/dark theming, the always-on-top CurrentTaskView tracker, and greedy
+day-plan suggestions. A mobile companion with a lock-screen task view and
+optional end-to-end-encrypted multi-device sync are planned for a later phase
+and are **not** part of the current build.
 
 > **Linux/Wayland note:** always-on-top for the widget depends on your
 > compositor (Hyprland and friends may refuse it). The widget falls back to a
@@ -102,10 +99,10 @@ releases (see [`.github/workflows`](.github/workflows)).
 
 ## Contributing
 
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[Code of Conduct](CODE_OF_CONDUCT.md). Good first areas: the pure logic modules
-(scheduler, priority, suggestions) are well-specified in the design doc and
-well-suited to test-driven contributions.
+Contributions are welcome — see [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the
+[Code of Conduct](.github/CODE_OF_CONDUCT.md). Good first areas: the pure logic
+modules (`scheduler`, `priority`, `suggestions`) are self-contained, side-effect-free,
+and well-suited to test-driven contributions.
 
 ## License
 
