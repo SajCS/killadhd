@@ -23,39 +23,55 @@ interface DocumentPictureInPicture {
   requestWindow(options: { width: number; height: number }): Promise<Window>;
 }
 
-const WIDTH = 300;
-const HEIGHT = 180;
+/** Collapsed / expanded web-window sizes (DESIGN_V3 §2). */
+export const WEB_SIZES = {
+  collapsed: { width: 320, height: 220 },
+  expanded: { width: 380, height: 520 },
+} as const;
 
 function documentPiP(): DocumentPictureInPicture | undefined {
   return (window as Window & { documentPictureInPicture?: DocumentPictureInPicture })
     .documentPictureInPicture;
 }
 
-async function openWebWindow(): Promise<Window | null> {
+async function openWebWindow(size: { width: number; height: number }): Promise<Window | null> {
   const pip = documentPiP();
   if (pip) {
     try {
-      return await pip.requestWindow({ width: WIDTH, height: HEIGHT });
+      return await pip.requestWindow(size);
     } catch {
       // fall through to the popout
     }
   }
-  return window.open('', 'killadhd-tracker', `popup=yes,width=${WIDTH},height=${HEIGHT}`);
+  return window.open(
+    '',
+    'killadhd-tracker',
+    `popup=yes,width=${size.width},height=${size.height}`,
+  );
 }
 
 interface TrackerState {
   /** Whether the tracker window is really open right now. */
   open: boolean;
+  /** Expanded = the mini main view (DESIGN_V3 §2.3). */
+  expanded: boolean;
   /** Web only: the floating window the portal renders into. */
   webWindow: Window | null;
 
   toggle(): Promise<void>;
+  /**
+   * Web expand/collapse. Document PiP windows can't be script-resized, so
+   * this closes and reopens the window at the new size — legal because it
+   * runs inside the user's click. (Native resizes its window in place.)
+   */
+  setExpanded(expanded: boolean): Promise<void>;
   /** Re-read the platform's actual state (desktop visibility can change). */
   sync(): Promise<void>;
 }
 
 export const useTrackerStore = create<TrackerState>((set, get) => ({
   open: false,
+  expanded: false,
   webWindow: null,
 
   async toggle() {
@@ -72,13 +88,36 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
     const current = get().webWindow;
     if (current && !current.closed) {
       current.close();
-      set({ open: false, webWindow: null });
+      set({ open: false, webWindow: null, expanded: false });
       return;
     }
-    const win = await openWebWindow();
+    const win = await openWebWindow(WEB_SIZES.collapsed);
     if (!win) return; // popup blocked: stay closed so the button stays truthful
-    win.addEventListener('pagehide', () => set({ open: false, webWindow: null }));
-    set({ open: true, webWindow: win });
+    win.addEventListener('pagehide', () => {
+      // Only a close of the CURRENT window counts (expand swaps windows).
+      if (get().webWindow === win) set({ open: false, webWindow: null });
+    });
+    set({ open: true, webWindow: win, expanded: false });
+  },
+
+  async setExpanded(expanded) {
+    if (isTauri()) {
+      set({ expanded }); // native window resizes itself in WidgetView
+      return;
+    }
+    const current = get().webWindow;
+    if (!current || current.closed) return;
+    current.close();
+    const win = await openWebWindow(expanded ? WEB_SIZES.expanded : WEB_SIZES.collapsed);
+    if (!win) {
+      set({ open: false, webWindow: null, expanded: false });
+      return;
+    }
+    win.addEventListener('pagehide', () => {
+      // Ignore the pagehide of the window we just replaced.
+      if (get().webWindow === win) set({ open: false, webWindow: null });
+    });
+    set({ open: true, webWindow: win, expanded });
   },
 
   async sync() {

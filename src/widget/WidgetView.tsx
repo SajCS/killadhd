@@ -12,8 +12,10 @@ import { useEffect, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { format, parseISO } from 'date-fns';
 import { getDb } from '../db/database';
+import { useTaskStore } from '../stores/taskStore';
 import { formatCountdown, formatMinutes, QUADRANT_META } from '../ui/quadrant';
-import { listenWidgetState } from './widgetSync';
+import { MiniBoard } from './MiniBoard';
+import { emitDataChanged, focusMainWindow, listenWidgetState } from './widgetSync';
 import type { WidgetState } from './widgetSync';
 
 const EMPTY: WidgetState = {
@@ -25,6 +27,7 @@ const EMPTY: WidgetState = {
   nextTitle: null,
   nextStart: null,
   nextDurationMinutes: null,
+  remainingTitles: [],
   pinned: false,
 };
 
@@ -84,11 +87,15 @@ function useWindowPosition(pinned: boolean) {
 export function WidgetView() {
   const [state, setState] = useState<WidgetState>(EMPTY);
   const [pinned, setPinned] = useState(false);
+  // Expanded = the mini main view (DESIGN_V3 §2.3). This native window has
+  // its own store instance over the same SQLite file; while expanded it
+  // hydrates on every state broadcast so edits from the main window appear.
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const stop = listenWidgetState((s) => {
       setState(s);
+      if (expanded) void useTaskStore.getState().hydrate();
     });
     void (async () => {
       const settings = await (await getDb()).loadSettings();
@@ -97,15 +104,25 @@ export function WidgetView() {
     return () => {
       void stop.then((un) => un());
     };
-  }, []);
+  }, [expanded]);
+
+  useEffect(() => {
+    if (expanded) void useTaskStore.getState().hydrate();
+  }, [expanded]);
 
   useEffect(() => {
     if (!isTauri()) return;
     void (async () => {
       const { getCurrentWindow, LogicalSize } = await import('@tauri-apps/api/window');
-      await getCurrentWindow().setSize(new LogicalSize(280, expanded ? 168 : 120));
+      const listRows = Math.min(state.remainingTitles.length, 4);
+      await getCurrentWindow().setSize(
+        new LogicalSize(
+          expanded ? 360 : 280,
+          expanded ? 520 : 128 + (listRows > 0 ? 24 + listRows * 16 : 0),
+        ),
+      );
     })();
-  }, [expanded]);
+  }, [expanded, state.remainingTitles.length]);
 
   useWindowPosition(pinned);
 
@@ -136,11 +153,18 @@ export function WidgetView() {
         </p>
         <div className="pointer-events-auto flex gap-1">
           <button
+            onClick={() => void focusMainWindow()}
+            className="rounded px-1 text-[10px] text-zinc-500 hover:text-zinc-200"
+            title="Open App — bring the main window to the front"
+          >
+            ↗
+          </button>
+          <button
             onClick={() => setExpanded((e) => !e)}
             className="rounded px-1 text-[10px] text-zinc-500 hover:text-zinc-200"
-            title={expanded ? 'Hide next task' : 'Show next task'}
+            title={expanded ? 'Collapse' : 'Expand — add, edit, and complete tasks here'}
           >
-            {expanded ? '▴' : '▾'}
+            {expanded ? '⤡' : '⤢'}
           </button>
           <button
             onClick={() => void togglePin()}
@@ -167,19 +191,32 @@ export function WidgetView() {
         />
       </div>
 
-      {expanded && (
-        <div className="pointer-events-none mt-2 border-t border-zinc-800 pt-2 text-xs text-zinc-400">
-          {state.nextTitle ? (
-            <>
-              <span className="text-zinc-500">Next:</span> {state.nextTitle}
-              {state.nextStart && ` · ${format(parseISO(state.nextStart), 'HH:mm')}`}
+      {expanded ? (
+        // Mini main view (§2.3): same store & shared MiniBoard component;
+        // edits ping the main window so both stay in sync.
+        <div className="pointer-events-auto mt-2 flex min-h-0 flex-1 flex-col border-t border-zinc-800 pt-2">
+          <MiniBoard notify={() => void emitDataChanged()} />
+        </div>
+      ) : (
+        // Collapsed side list (§2.2): the rest of today's tasks.
+        state.remainingTitles.length > 0 && (
+          <div className="pointer-events-none mt-2 min-h-0 flex-1 overflow-hidden border-t border-zinc-800 pt-1.5">
+            <p className="text-[10px] uppercase tracking-wider text-zinc-600">
+              Rest of today ({state.remainingTitles.length}
+              {state.nextStart && ` · next ${format(parseISO(state.nextStart), 'HH:mm')}`}
               {state.nextDurationMinutes != null &&
                 ` · ${formatMinutes(state.nextDurationMinutes)}`}
-            </>
-          ) : (
-            <span className="text-zinc-600">Nothing after this.</span>
-          )}
-        </div>
+              )
+            </p>
+            <ul className="mt-0.5 space-y-0.5">
+              {state.remainingTitles.slice(0, 4).map((title, i) => (
+                <li key={`${title}-${i}`} className="truncate text-[11px] text-zinc-400">
+                  {title}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
       )}
     </div>
   );

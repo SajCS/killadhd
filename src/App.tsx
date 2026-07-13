@@ -21,7 +21,7 @@ import { applyTheme, THEME_CYCLE, THEME_LABEL, watchSystemTheme } from './ui/the
 import { useUpdateStore } from './stores/updateStore';
 import { upsertWeek, weeklyStats, weekStartOf } from './logic/progress';
 import { byPlanOrder } from './logic/scheduler';
-import { emitWidgetState, showWidget } from './widget/widgetSync';
+import { emitWidgetState, listenDataChanged, showWidget } from './widget/widgetSync';
 import { trackerTooltip, useTrackerStore } from './widget/trackerStore';
 import { WebTrackerPortal } from './widget/WebTrackerPortal';
 
@@ -115,16 +115,23 @@ function App() {
     stopAlarm();
   }, [phase]);
 
+  // Widget-made edits (native window has its own store copy) → re-read.
+  useEffect(() => {
+    const stop = listenDataChanged(() => void useTaskStore.getState().hydrate());
+    return () => void stop.then((un) => un());
+  }, []);
+
   // Feed the CurrentTaskView widget (Phase 3) and surface it while working.
   useEffect(() => {
     const current = tasks.find((t) => t.id === activeTaskId);
-    const upNext = tasks
+    const openToday = tasks
       .filter((t) => t.status === 'pending' && t.id !== activeTaskId)
       .sort(
         (a, b) =>
           (a.scheduledStart ?? '9999').localeCompare(b.scheduledStart ?? '9999') ||
           byPlanOrder(a, b),
-      )[0];
+      );
+    const upNext = openToday[0];
 
     void emitWidgetState({
       phase,
@@ -135,6 +142,7 @@ function App() {
       nextTitle: upNext?.title ?? null,
       nextStart: upNext?.scheduledStart ?? null,
       nextDurationMinutes: upNext?.durationMinutes ?? null,
+      remainingTitles: openToday.slice(0, 5).map((t) => t.title),
       pinned: settings.widgetPinned,
     });
   }, [tasks, phase, activeTaskId, remainingMs, settings.widgetPinned]);

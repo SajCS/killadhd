@@ -19,6 +19,8 @@ export interface WidgetState {
   nextTitle: string | null;
   nextStart: string | null; // ISO
   nextDurationMinutes: number | null;
+  /** Titles of the rest of today's open tasks (DESIGN_V3 §2.2). */
+  remainingTitles: string[];
   pinned: boolean;
 }
 
@@ -34,6 +36,33 @@ export async function listenWidgetState(
   if (!isTauri()) return () => {};
   const { listen } = await import('@tauri-apps/api/event');
   return listen<WidgetState>(WIDGET_STATE_EVENT, (e) => onState(e.payload));
+}
+
+// DESIGN_V3 §2.3: the native widget window edits its OWN hydrated store
+// copy (same SQLite file); this event tells the other window to re-read.
+export const DATA_CHANGED_EVENT = 'killadhd://data-changed';
+
+export async function emitDataChanged(): Promise<void> {
+  if (!isTauri()) return;
+  const { emit } = await import('@tauri-apps/api/event');
+  await emit(DATA_CHANGED_EVENT, null);
+}
+
+export async function listenDataChanged(onChange: () => void): Promise<() => void> {
+  if (!isTauri()) return () => {};
+  const { listen } = await import('@tauri-apps/api/event');
+  return listen(DATA_CHANGED_EVENT, onChange);
+}
+
+/** Bring the main window to the front (widget's "Open App", §2.4). */
+export async function focusMainWindow(): Promise<void> {
+  if (!isTauri()) return;
+  const { WebviewWindow } = await import('@tauri-apps/api/webviewWindow');
+  const main = await WebviewWindow.getByLabel('main');
+  if (!main) return;
+  await main.show();
+  await main.unminimize();
+  await main.setFocus();
 }
 
 /** Show the widget window; returns false when unavailable. */
