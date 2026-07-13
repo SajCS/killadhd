@@ -16,6 +16,7 @@ import { DeadlineField } from './DeadlineField';
 import { DurationInput } from './DurationInput';
 import { QUADRANT_META, QUADRANTS } from './quadrant';
 import { requestPlaceAt, requestStartNow } from './scheduleActions';
+import { useScheduleDialog } from './ScheduleTaskDialog';
 
 /** The pickable days: today plus the next six. */
 function pickerDays(now: Date): Date[] {
@@ -108,6 +109,22 @@ export function TaskForm() {
     if (!id) return;
     reset();
     requestStartNow(id);
+  }
+
+  // §3 (v3): "Schedule" — create, then pick a start in the schedule dialog.
+  async function onSchedule() {
+    const id = await create();
+    if (!id) return;
+    reset();
+    useScheduleDialog.getState().open(id);
+  }
+
+  // §3 (v3): "Done" — had a spare moment and already did it; record it now.
+  async function onDone() {
+    const id = await create();
+    if (!id) return;
+    reset();
+    await useTaskStore.getState().completeNow(id);
   }
 
   const canSubmit = title.trim().length > 0 && duration > 0;
@@ -264,6 +281,24 @@ export function TaskForm() {
           className="rounded-lg border border-edge px-4 py-2 text-sm font-medium text-body transition hover:bg-raised disabled:opacity-40"
         >
           Start now
+        </button>
+        <button
+          type="button"
+          onClick={() => void onSchedule()}
+          disabled={!canSubmit}
+          title="Create the task and pick a start time"
+          className="rounded-lg border border-edge px-4 py-2 text-sm font-medium text-body transition hover:bg-raised disabled:opacity-40"
+        >
+          Schedule…
+        </button>
+        <button
+          type="button"
+          onClick={() => void onDone()}
+          disabled={!canSubmit}
+          title="Already did it? Record it as done — no timer"
+          className="rounded-lg border border-edge px-4 py-2 text-sm font-medium text-body transition hover:bg-raised disabled:opacity-40"
+        >
+          Done ✓
         </button>
       </div>
     </form>

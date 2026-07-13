@@ -15,6 +15,7 @@ import type { Quadrant, Task } from '../types';
 import { DurationInput } from './DurationInput';
 import { formatMinutes, QUADRANT_META, QUADRANTS } from './quadrant';
 import { requestPlaceAt, requestResize, requestStartNow, requestUnschedule } from './scheduleActions';
+import { useScheduleDialog } from './ScheduleTaskDialog';
 
 const fmt = (iso: string) => format(parseISO(iso), 'EEE d MMM, HH:mm');
 /** ISO → value for <input type="datetime-local"> (local, minute precision). */
@@ -261,7 +262,7 @@ export function TaskDetailDialog() {
         ) : (
           <>
             <DetailView task={task} />
-            <div className="mt-4 flex gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               {task.status === 'pending' && (
                 <button
                   onClick={() => {
@@ -271,6 +272,30 @@ export function TaskDetailDialog() {
                   className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-contrast transition hover:opacity-90"
                 >
                   Start now
+                </button>
+              )}
+              {task.status !== 'completed' && task.status !== 'active' && (
+                <button
+                  onClick={() => {
+                    close();
+                    useScheduleDialog.getState().open(task.id);
+                  }}
+                  className="rounded-lg border border-edge px-3 py-1.5 text-xs text-muted transition hover:bg-raised"
+                  title="Pick a start time; end via duration or typed end"
+                >
+                  Schedule…
+                </button>
+              )}
+              {task.status !== 'completed' && task.status !== 'active' && (
+                <button
+                  onClick={() => {
+                    close();
+                    void useTaskStore.getState().completeNow(task.id);
+                  }}
+                  className="rounded-lg border border-edge px-3 py-1.5 text-xs text-muted transition hover:bg-raised"
+                  title="Already did it? Record the completion — no timer needed"
+                >
+                  Mark done ✓
                 </button>
               )}
               {task.status === 'pending' && task.scheduledStart && (

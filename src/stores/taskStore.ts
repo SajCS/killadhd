@@ -53,6 +53,12 @@ interface TaskState {
   checkpointUndo(): void;
   /** Take a task off the board: push to tomorrow's backlog (counts towards escalation). */
   deferTask(id: string): Promise<void>;
+  /**
+   * "I had a spare moment and just did it" (DESIGN_V3 §3): complete a task
+   * immediately, no timer session. The active task still goes through the
+   * timer's Done so its elapsed time is banked.
+   */
+  completeNow(id: string): Promise<void>;
   /** Run the §7.5 escalation pass (called periodically and on focus). */
   runEscalation(now?: Date): Promise<void>;
   saveSettings(patch: Partial<Settings>): Promise<void>;
@@ -149,6 +155,15 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
   checkpointUndo() {
     set({ undoStack: [] });
+  },
+
+  async completeNow(id) {
+    const task = get().tasks.find((t) => t.id === id);
+    if (!task || task.status === 'completed' || task.status === 'active') return;
+    await get().updateTask(id, {
+      status: 'completed',
+      completedAt: new Date().toISOString(),
+    });
   },
 
   async deferTask(id) {

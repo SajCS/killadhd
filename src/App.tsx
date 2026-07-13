@@ -12,6 +12,7 @@ import { EnforcementDialog } from './ui/EnforcementDialog';
 import { GuidanceFooter } from './ui/GuidanceFooter';
 import { ProgressView } from './ui/ProgressView';
 import { SuggestionsDialog } from './ui/SuggestionsDialog';
+import { ScheduleTaskDialog } from './ui/ScheduleTaskDialog';
 import { TaskDetailDialog } from './ui/TaskDetailDialog';
 import { TaskForm } from './ui/TaskForm';
 import { TaskList } from './ui/TaskList';
@@ -244,6 +245,7 @@ function App() {
       <DeadlineConflictDialog />
       <ConfirmMoveDialog />
       <TaskDetailDialog />
+      <ScheduleTaskDialog />
       <UpdateDialog />
       <EnforcementDialog />
       {!isTauri() && <WebTrackerPortal />}

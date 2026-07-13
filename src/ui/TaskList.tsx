@@ -6,6 +6,7 @@ import type { Task } from '../types';
 import { useDetailStore } from '../stores/detailStore';
 import { formatMinutes, QUADRANT_META } from './quadrant';
 import { requestStartNow } from './scheduleActions';
+import { useScheduleDialog } from './ScheduleTaskDialog';
 
 function scheduleLabel(task: Task): string | null {
   if (!task.scheduledStart || !task.scheduledEnd) return null;
@@ -23,6 +24,7 @@ function isToday(task: Task): boolean {
 function TaskItem({ task }: { task: Task }) {
   const removeTask = useTaskStore((s) => s.removeTask);
   const deferTask = useTaskStore((s) => s.deferTask);
+  const completeNow = useTaskStore((s) => s.completeNow);
   const phase = useTimerStore((s) => s.phase);
   const meta = QUADRANT_META[task.quadrant];
   const isActive = task.status === 'active';
@@ -86,13 +88,30 @@ function TaskItem({ task }: { task: Task }) {
             Start now
           </button>
           {task.status === 'pending' && (
-            <button
-              onClick={() => void deferTask(task.id)}
-              className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised"
-              title="Push to tomorrow"
-            >
-              Defer
-            </button>
+            <>
+              <button
+                onClick={() => useScheduleDialog.getState().open(task.id)}
+                className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised"
+                title="Schedule — pick a start time (end via duration or typed end)"
+              >
+                Schedule
+              </button>
+              <button
+                onClick={() => void completeNow(task.id)}
+                className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised"
+                title="Already did it? Mark it done — no timer needed"
+                aria-label={`Mark ${task.title} done`}
+              >
+                ✓
+              </button>
+              <button
+                onClick={() => void deferTask(task.id)}
+                className="rounded-md border border-edge px-2 py-1 text-xs text-muted transition hover:bg-raised"
+                title="Push to tomorrow"
+              >
+                Defer
+              </button>
+            </>
           )}
         </>
       )}
