@@ -10,6 +10,7 @@ import { DeadlineConflictDialog } from './ui/DeadlineConflictDialog';
 import { UndoBar } from './ui/UndoBar';
 import { EnforcementDialog } from './ui/EnforcementDialog';
 import { GuidanceFooter } from './ui/GuidanceFooter';
+import { ProgressView } from './ui/ProgressView';
 import { SuggestionsDialog } from './ui/SuggestionsDialog';
 import { TaskDetailDialog } from './ui/TaskDetailDialog';
 import { TaskForm } from './ui/TaskForm';
@@ -17,6 +18,7 @@ import { TaskList } from './ui/TaskList';
 import { UpdateDialog } from './ui/UpdateDialog';
 import { applyTheme, THEME_CYCLE, THEME_LABEL, watchSystemTheme } from './ui/theme';
 import { useUpdateStore } from './stores/updateStore';
+import { upsertWeek, weeklyStats, weekStartOf } from './logic/progress';
 import { byPlanOrder } from './logic/scheduler';
 import { emitWidgetState, showWidget } from './widget/widgetSync';
 import { trackerTooltip, useTrackerStore } from './widget/trackerStore';
@@ -36,7 +38,7 @@ const ESCALATION_CHECK_MS = 15 * 60_000;
 
 function App() {
   const { hydrate, loaded, runEscalation, saveSettings } = useTaskStore();
-  const [view, setView] = useState<'list' | 'calendar'>('list');
+  const [view, setView] = useState<'list' | 'calendar' | 'progress'>('list');
   const trackerOpen = useTrackerStore((s) => s.open);
   const toggleTracker = useTrackerStore((s) => s.toggle);
   const tasks = useTaskStore((s) => s.tasks);
@@ -50,6 +52,23 @@ function App() {
     // Restore any persisted timer once tasks are loaded (§9.4).
     void hydrate().then(() => useTimerStore.getState().restore());
   }, [hydrate]);
+
+  // Weekly score history (§11.2): keep the running week's entry fresh so
+  // past weeks are there to look back on. Hourly is plenty.
+  useEffect(() => {
+    if (!loaded) return;
+    const record = () => {
+      const { tasks: all, settings: s, saveSettings: save } = useTaskStore.getState();
+      const entry = weeklyStats(all, weekStartOf(new Date()));
+      const history = upsertWeek(s.scoreHistory, entry);
+      if (JSON.stringify(history) !== JSON.stringify(s.scoreHistory)) {
+        void save({ scoreHistory: history });
+      }
+    };
+    record();
+    const id = setInterval(record, 60 * 60_000);
+    return () => clearInterval(id);
+  }, [loaded]);
 
   // Auto-update (DESIGN_V2 §1): check on launch and every 4 hours.
   useEffect(() => {
@@ -188,7 +207,7 @@ function App() {
         <UndoBar />
 
         <div role="tablist" aria-label="View" className="flex gap-1">
-          {(['list', 'calendar'] as const).map((v) => (
+          {(['list', 'calendar', 'progress'] as const).map((v) => (
             <button
               key={v}
               role="tab"
@@ -200,7 +219,7 @@ function App() {
                   : 'border border-edge text-muted hover:bg-raised hover:text-body'
               }`}
             >
-              {v === 'list' ? 'List' : 'Calendar'}
+              {v === 'list' ? 'List' : v === 'calendar' ? 'Calendar' : 'Progress'}
             </button>
           ))}
         </div>
@@ -209,8 +228,10 @@ function App() {
         {loaded ? (
           view === 'list' ? (
             <TaskList />
-          ) : (
+          ) : view === 'calendar' ? (
             <CalendarView />
+          ) : (
+            <ProgressView />
           )
         ) : (
           <p className="py-6 text-center text-sm text-faint">Loading…</p>

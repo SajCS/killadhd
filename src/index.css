@@ -18,6 +18,10 @@
   --primary: oklch(0.21 0.006 285.885); /* zinc-900 */
   --primary-contrast: #ffffff;
   --raised: oklch(0.92 0.004 286.32); /* zinc-200 */
+  /* Chart palette — CVD-validated for the light surface. */
+  --chart-main: #2563eb;
+  --chart-good: #059669;
+  --chart-late: #dc2626;
 }
 
 .dark {
@@ -32,6 +36,10 @@
   --primary: oklch(0.967 0.001 286.375); /* zinc-100 */
   --primary-contrast: oklch(0.21 0.006 285.885); /* zinc-900 */
   --raised: oklch(0.274 0.006 286.033); /* zinc-800 */
+  /* Chart palette — separately validated for the dark surface. */
+  --chart-main: #3b82f6;
+  --chart-good: #059669;
+  --chart-late: #ef4444;
 }
 
 @theme inline {

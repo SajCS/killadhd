@@ -55,11 +55,25 @@ export interface WidgetPosition {
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+/** One week's progress record (DESIGN_V2 §11.2), kept in settings history. */
+export interface WeeklyScoreEntry {
+  weekStart: string; // ISO date of the week's Monday
+  score: number; // 0–100, formula documented in logic/progress.ts
+  completed: number;
+  onTime: number;
+  late: number;
+  deadlineDay: number; // completions that landed on their deadline's day
+  focusMinutes: number;
+  extensionsMinutes: number;
+}
+
 export interface Settings {
   dayStartsAt: string; // "08:00" — start of the daily active window
   dayEndsAt: string; // "23:00" — end-of-day boundary
   theme: ThemeMode; // DESIGN_CALENDAR §7 — default 'system'
   autoUpdate: boolean; // DESIGN_V2 §1 — default true
+  scoringEnabled: boolean; // DESIGN_V2 §11.3 — scores are optional
+  scoreHistory: WeeklyScoreEntry[]; // DESIGN_V2 §11.2 — look back at past weeks
   alarmSound: string; // sound to play on timer expiry
   defaultExtensions: number[]; // e.g. [5, 10, 15]
   widgetPinned: boolean; // Phase 3
@@ -71,6 +85,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dayEndsAt: '23:00',
   theme: 'system',
   autoUpdate: true,
+  scoringEnabled: true,
+  scoreHistory: [],
   alarmSound: 'beep',
   defaultExtensions: [5, 10, 15],
   widgetPinned: false,
