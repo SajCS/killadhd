@@ -6,12 +6,13 @@
  * web window shares this page's JS context, so the view reads the stores
  * directly via a React portal. Web-only file — never mounted on desktop.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { isSameDay, parseISO } from 'date-fns';
 import { useTaskStore } from '../stores/taskStore';
 import { useTimerStore } from '../stores/timerStore';
 import { formatCountdown, QUADRANT_META } from '../ui/quadrant';
+import { useConfirmStore } from '../stores/confirmStore';
 import { ConfirmMoveDialog } from '../ui/ConfirmMoveDialog';
 import { requestStartNow } from '../ui/scheduleActions';
 import { MiniBoard } from './MiniBoard';
@@ -48,6 +49,9 @@ function WebTrackerView() {
   const setExpanded = useTrackerStore((s) => s.setExpanded);
 
   const current = tasks.find((t) => t.id === activeTaskId);
+  // Pause clears the active task; remember it so Resume knows what to start.
+  const lastActiveId = useRef<string | null>(null);
+  if (activeTaskId) lastActiveId.current = activeTaskId;
   const meta = current ? QUADRANT_META[current.quadrant] : null;
   const expired = phase === 'expired';
   const totalMs = current
@@ -74,6 +78,42 @@ function WebTrackerView() {
         <p className="min-w-0 flex-1 truncate text-xs font-medium">
           {current?.title ?? 'No active task'}
         </p>
+        {phase === 'running' && (
+          <button
+            onClick={() => void useTimerStore.getState().stop()}
+            title="Pause — the task returns to pending; elapsed time is kept"
+            className="rounded px-1 text-[10px] text-zinc-500 hover:text-zinc-200"
+          >
+            ⏸
+          </button>
+        )}
+        {phase === 'idle' && lastActiveId.current && (
+          <button
+            onClick={() => requestStartNow(lastActiveId.current!)}
+            title="Resume the paused task"
+            className="rounded px-1 text-[10px] text-zinc-500 hover:text-zinc-200"
+          >
+            ▶
+          </button>
+        )}
+        {phase !== 'idle' && (
+          <button
+            onClick={() =>
+              useConfirmStore.getState().ask({
+                title: 'Reset the timer?',
+                body: 'Elapsed time and extensions for this session are cleared. The task itself is kept.',
+                moves: [],
+                deadlineConflicts: [],
+                confirmLabel: 'Reset timer',
+                onConfirm: () => useTimerStore.getState().resetActive(),
+              })
+            }
+            title="Reset timer to full duration (asks first)"
+            className="rounded px-1 text-[10px] text-zinc-500 hover:text-zinc-200"
+          >
+            ↺
+          </button>
+        )}
         <button
           onClick={() => {
             // "Open Tab" (§2.4): bring the main tab forward.
@@ -107,12 +147,12 @@ function WebTrackerView() {
         />
       </div>
 
+      {/* Confirm dialog lives in this window for widget-initiated
+          actions (cascades, delete, reset) on web (§3.1 v4 / §5 v5). */}
+      <ConfirmMoveDialog />
       {expanded ? (
         <div className="mt-3 flex min-h-0 flex-1 flex-col border-t border-zinc-800 pt-2">
           <MiniBoard onStart={(id) => requestStartNow(id)} />
-          {/* Same confirm dialog, rendered in the floating window too so
-              widget-initiated cascades are visible here (§3.1). */}
-          <ConfirmMoveDialog />
         </div>
       ) : (
         remaining.length > 0 && (

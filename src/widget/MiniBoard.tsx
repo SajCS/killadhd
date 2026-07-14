@@ -14,9 +14,10 @@ import { format, isSameDay, parseISO } from 'date-fns';
 import { defaultDeadline, requiresDeadline } from '../logic/deadline';
 import { byPlanOrder } from '../logic/scheduler';
 import { useTaskStore } from '../stores/taskStore';
-import type { Task } from '../types';
+import type { Quadrant, Task } from '../types';
 import { DurationInput } from '../ui/DurationInput';
-import { formatMinutes, QUADRANT_META } from '../ui/quadrant';
+import { formatMinutes, QUADRANT_META, QUADRANTS } from '../ui/quadrant';
+import { useConfirmStore } from '../stores/confirmStore';
 import { requestPlaceAt, requestResize, requestUnschedule } from '../ui/scheduleActions';
 
 /** Ping the other window (native) that tasks changed; no-op on web. */
@@ -63,6 +64,7 @@ function MiniRow({
   const updateTask = useTaskStore((s) => s.updateTask);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(task.title);
+  const [quadrant, setQuadrant] = useState<Quadrant>(task.quadrant);
   const [duration, setDuration] = useState(task.durationMinutes);
   const [start, setStart] = useState(
     task.scheduledStart ? format(parseISO(task.scheduledStart), "yyyy-MM-dd'T'HH:mm") : '',
@@ -70,6 +72,7 @@ function MiniRow({
 
   function openEditor() {
     setTitle(task.title);
+    setQuadrant(task.quadrant);
     setDuration(task.durationMinutes);
     setStart(
       task.scheduledStart ? format(parseISO(task.scheduledStart), "yyyy-MM-dd'T'HH:mm") : '',
@@ -81,6 +84,16 @@ function MiniRow({
     const trimmed = title.trim();
     if (trimmed && trimmed !== task.title) {
       await updateTask(task.id, { title: trimmed });
+    }
+    if (quadrant !== task.quadrant) {
+      // Same rule as the main edit card (§9 v5): a manual priority choice
+      // becomes the new baseline and re-runs escalation checks.
+      await updateTask(task.id, {
+        quadrant,
+        originalQuadrant: quadrant,
+        escalated: false,
+      });
+      await useTaskStore.getState().runEscalation();
     }
 
     // Duration/timing changes flow through the same scheduling rules as the
@@ -117,6 +130,21 @@ function MiniRow({
           aria-label={`Edit ${task.title}`}
           className="w-full rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 text-xs text-zinc-100 outline-none"
         />
+        <div className="flex flex-wrap gap-1" role="group" aria-label={`Priority of ${task.title}`}>
+          {QUADRANTS.map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => setQuadrant(q)}
+              title={QUADRANT_META[q].help}
+              className={`rounded-full border px-1.5 py-0.5 text-[10px] transition ${QUADRANT_META[q].badge} ${
+                quadrant === q ? 'ring-1 ring-zinc-300' : 'opacity-60 hover:opacity-100'
+              }`}
+            >
+              {QUADRANT_META[q].label}
+            </button>
+          ))}
+        </div>
         <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
           <DurationInput value={duration} onChange={setDuration} />
         </div>
@@ -214,6 +242,26 @@ function MiniRow({
           ✓
         </button>
       )}
+      <button
+        onClick={() =>
+          useConfirmStore.getState().ask({
+            title: `Delete “${task.title}”?`,
+            body: 'This removes the task everywhere. It cannot be undone.',
+            moves: [],
+            deadlineConflicts: [],
+            confirmLabel: 'Delete',
+            async onConfirm() {
+              await useTaskStore.getState().removeTask(task.id);
+              notify();
+            },
+          })
+        }
+        aria-label={`Delete ${task.title}`}
+        title="Delete task (asks first)"
+        className="shrink-0 rounded border border-zinc-700 px-1.5 text-xs text-zinc-500 hover:bg-zinc-700 hover:text-red-400"
+      >
+        🗑
+      </button>
     </li>
   );
 }

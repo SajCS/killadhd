@@ -36,7 +36,7 @@ beforeEach(() => {
     loaded: true,
     undoStack: [],
   });
-  useTrackerStore.setState({ open: false, expanded: false, webWindow: null });
+  useTrackerStore.setState({ open: false, expanded: false, webWindow: null, webWindowKind: null });
   useConfirmStore.setState({ request: null });
 });
 
@@ -187,51 +187,63 @@ describe('drag-to-reorder (§3.2 v4)', () => {
   });
 });
 
-describe('web expand/collapse (window swap)', () => {
+describe('web expand/collapse keeps the window and its position (§8 v5)', () => {
   function fakeWindow(): Window {
     return {
       closed: false,
+      screenX: 640,
+      screenY: 128,
       close: vi.fn(function (this: { closed: boolean }) {
         this.closed = true;
       }),
+      resizeTo: vi.fn(),
       addEventListener: vi.fn(),
     } as unknown as Window;
   }
 
-  it('expanding reopens the floating window at the expanded size', async () => {
-    const first = fakeWindow();
-    const second = fakeWindow();
-    const open = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
-    vi.stubGlobal('open', open);
-
-    await useTrackerStore.getState().toggle();
-    await useTrackerStore.getState().setExpanded(true);
-
-    expect(first.close).toHaveBeenCalled();
-    expect(open).toHaveBeenLastCalledWith(
-      '',
-      'killadhd-tracker',
-      expect.stringContaining(`width=${WEB_SIZES.expanded.width}`),
-    );
-    expect(useTrackerStore.getState().expanded).toBe(true);
-    expect(useTrackerStore.getState().webWindow).toBe(second);
-  });
-
-  it('collapsing swaps back to the compact size', async () => {
-    const wins = [fakeWindow(), fakeWindow(), fakeWindow()];
-    const open = vi.fn();
-    wins.forEach((w) => open.mockReturnValueOnce(w));
+  it('expanding resizes the SAME popout in place — never close/reopen', async () => {
+    const win = fakeWindow();
+    const open = vi.fn().mockReturnValue(win);
     vi.stubGlobal('open', open);
 
     await useTrackerStore.getState().toggle();
     await useTrackerStore.getState().setExpanded(true);
     await useTrackerStore.getState().setExpanded(false);
 
+    expect(open).toHaveBeenCalledTimes(1); // the original open only
+    expect(win.close).not.toHaveBeenCalled();
+    expect(win.resizeTo).toHaveBeenNthCalledWith(
+      1,
+      WEB_SIZES.expanded.width,
+      WEB_SIZES.expanded.height,
+    );
+    expect(win.resizeTo).toHaveBeenNthCalledWith(
+      2,
+      WEB_SIZES.collapsed.width,
+      WEB_SIZES.collapsed.height,
+    );
+    expect(useTrackerStore.getState().webWindow).toBe(win);
+  });
+
+  it('closing remembers the position; reopening restores it', async () => {
+    const map = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    } as Storage);
+    const win = fakeWindow();
+    const open = vi.fn().mockReturnValue(win);
+    vi.stubGlobal('open', open);
+
+    await useTrackerStore.getState().toggle(); // open
+    await useTrackerStore.getState().toggle(); // close → remembers 640,128
+    await useTrackerStore.getState().toggle(); // reopen
+
     expect(open).toHaveBeenLastCalledWith(
       '',
       'killadhd-tracker',
-      expect.stringContaining(`width=${WEB_SIZES.collapsed.width}`),
+      expect.stringContaining('left=640,top=128'),
     );
-    expect(useTrackerStore.getState().expanded).toBe(false);
   });
 });

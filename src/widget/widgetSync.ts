@@ -12,6 +12,7 @@ export const WIDGET_LABEL = 'widget';
 
 export interface WidgetState {
   phase: TimerPhase;
+  currentTaskId: string | null;
   currentTitle: string | null;
   currentQuadrant: Quadrant | null;
   remainingMs: number;
@@ -42,6 +43,28 @@ export async function listenWidgetState(
 // the main window, so the native widget DELEGATES starts instead of running
 // its own timer. Web needs no event — it shares the main tab's JS context.
 export const START_TASK_EVENT = 'killadhd://start-task';
+
+// Pause/Resume/Reset from the native widget (DESIGN_V5 §3/§5): same
+// delegation rule — the timer only ever runs in the main window.
+export type TimerCommand =
+  | { cmd: 'pause' }
+  | { cmd: 'resume'; taskId: string }
+  | { cmd: 'reset' };
+export const TIMER_CMD_EVENT = 'killadhd://timer-cmd';
+
+export async function emitTimerCommand(command: TimerCommand): Promise<void> {
+  if (!isTauri()) return;
+  const { emitTo } = await import('@tauri-apps/api/event');
+  await emitTo('main', TIMER_CMD_EVENT, command);
+}
+
+export async function listenTimerCommand(
+  onCommand: (command: TimerCommand) => void,
+): Promise<() => void> {
+  if (!isTauri()) return () => {};
+  const { listen } = await import('@tauri-apps/api/event');
+  return listen<TimerCommand>(TIMER_CMD_EVENT, (e) => onCommand(e.payload));
+}
 
 export async function emitStartTask(taskId: string): Promise<void> {
   if (!isTauri()) return;

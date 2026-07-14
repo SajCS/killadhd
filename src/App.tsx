@@ -24,7 +24,7 @@ import { useConfirmStore } from './stores/confirmStore';
 import { requestStartNow } from './ui/scheduleActions';
 import { upsertWeek, weeklyStats, weekStartOf } from './logic/progress';
 import { byPlanOrder } from './logic/scheduler';
-import { emitWidgetState, listenDataChanged, listenStartTask, showWidget } from './widget/widgetSync';
+import { emitWidgetState, listenDataChanged, listenStartTask, listenTimerCommand, showWidget } from './widget/widgetSync';
 import { trackerTooltip, useTrackerStore } from './widget/trackerStore';
 import { WebTrackerPortal } from './widget/WebTrackerPortal';
 
@@ -124,6 +124,29 @@ function App() {
     return () => void stop.then((un) => un());
   }, []);
 
+  // Pause/Resume/Reset from the native widget (§3/§5 v5) — the timer only
+  // runs here. Reset confirms here too (the collapsed widget is too small
+  // for a dialog), surfacing this window for the decision.
+  useEffect(() => {
+    const stop = listenTimerCommand((command) => {
+      const timer = useTimerStore.getState();
+      if (command.cmd === 'pause') void timer.stop();
+      else if (command.cmd === 'resume') requestStartNow(command.taskId);
+      else if (command.cmd === 'reset') {
+        useConfirmStore.getState().ask({
+          title: 'Reset the timer?',
+          body: 'Elapsed time and extensions for this session are cleared. The task itself is kept.',
+          moves: [],
+          deadlineConflicts: [],
+          confirmLabel: 'Reset timer',
+          onConfirm: () => useTimerStore.getState().resetActive(),
+        });
+        void demandAttention();
+      }
+    });
+    return () => void stop.then((un) => un());
+  }, []);
+
   // Start requested from the native widget (§3.3 v4): run the normal
   // Start-now flow here — the timer only ever lives in this window. If it
   // needs a confirmation, surface this window so the dialog is seen.
@@ -149,6 +172,7 @@ function App() {
 
     void emitWidgetState({
       phase,
+      currentTaskId: current?.id ?? null,
       currentTitle: current?.title ?? null,
       currentQuadrant: current?.quadrant ?? null,
       remainingMs,

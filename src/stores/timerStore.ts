@@ -41,6 +41,12 @@ interface TimerState {
   extend(minutes: number, now?: number): Promise<void>;
   /** "Done": complete the active task. */
   completeActive(now?: number): Promise<void>;
+  /**
+   * Reset the running (or expired) timer to the task's full duration
+   * (DESIGN_V5 §5): clears this session's elapsed time and extensions.
+   * The task itself is untouched. Callers confirm first.
+   */
+  resetActive(now?: number): Promise<void>;
   /** Stop without completing (task returns to pending, elapsed is kept). */
   stop(now?: number): Promise<void>;
 }
@@ -175,6 +181,24 @@ export const useTimerStore = create<TimerState>((set, get) => ({
       endsAt: now + minutes * 60_000,
       segmentStartedAt: now,
     });
+  },
+
+  async resetActive(now = Date.now()) {
+    const { activeTaskId, phase } = get();
+    if (!activeTaskId || phase === 'idle') return;
+    const { tasks, updateTask } = useTaskStore.getState();
+    const task = tasks.find((t) => t.id === activeTaskId);
+    if (!task) return;
+
+    await updateTask(activeTaskId, { elapsedMinutes: 0, extensionsMinutes: 0 });
+    const ms = task.durationMinutes * 60_000;
+    set({
+      phase: 'running',
+      endsAt: now + ms,
+      segmentStartedAt: now,
+      remainingMs: ms,
+    });
+    saveTimerSnapshot({ activeTaskId, endsAt: now + ms, segmentStartedAt: now });
   },
 
   async completeActive(now = Date.now()) {

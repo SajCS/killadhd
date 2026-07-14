@@ -19,7 +19,7 @@ function fakeWindow(): Window {
 }
 
 beforeEach(() => {
-  useTrackerStore.setState({ open: false, webWindow: null });
+  useTrackerStore.setState({ open: false, expanded: false, webWindow: null, webWindowKind: null });
   vi.unstubAllGlobals();
 });
 

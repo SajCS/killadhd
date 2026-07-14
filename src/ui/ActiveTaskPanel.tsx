@@ -1,3 +1,4 @@
+import { useConfirmStore } from '../stores/confirmStore';
 import { useTaskStore } from '../stores/taskStore';
 import { useTimerStore } from '../stores/timerStore';
 import { formatCountdown, QUADRANT_META } from './quadrant';
@@ -50,6 +51,22 @@ export function ActiveTaskPanel() {
           className="rounded-lg border border-edge px-4 py-2 text-sm text-muted transition hover:bg-raised"
         >
           Pause
+        </button>
+        <button
+          onClick={() =>
+            useConfirmStore.getState().ask({
+              title: 'Reset the timer?',
+              body: 'Elapsed time and extensions for this session are cleared. The task itself is kept.',
+              moves: [],
+              deadlineConflicts: [],
+              confirmLabel: 'Reset timer',
+              onConfirm: () => useTimerStore.getState().resetActive(),
+            })
+          }
+          title="Back to the full duration — asks first (§5 v5)"
+          className="rounded-lg border border-edge px-4 py-2 text-sm text-muted transition hover:bg-raised"
+        >
+          Reset
         </button>
       </div>
     </div>

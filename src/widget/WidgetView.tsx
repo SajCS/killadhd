@@ -16,11 +16,12 @@ import { useTaskStore } from '../stores/taskStore';
 import { formatCountdown, formatMinutes, QUADRANT_META } from '../ui/quadrant';
 import { ConfirmMoveDialog } from '../ui/ConfirmMoveDialog';
 import { MiniBoard } from './MiniBoard';
-import { emitDataChanged, emitStartTask, focusMainWindow, listenWidgetState } from './widgetSync';
+import { emitDataChanged, emitStartTask, emitTimerCommand, focusMainWindow, listenWidgetState } from './widgetSync';
 import type { WidgetState } from './widgetSync';
 
 const EMPTY: WidgetState = {
   phase: 'idle',
+  currentTaskId: null,
   currentTitle: null,
   currentQuadrant: null,
   remainingMs: 0,
@@ -94,9 +95,12 @@ export function WidgetView() {
   const [expanded, setExpanded] = useState(false);
 
   const rehydrateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Pause clears the active task; remember it so Resume knows what to start.
+  const lastActiveId = useRef<string | null>(null);
   useEffect(() => {
     const stop = listenWidgetState((s) => {
       setState(s);
+      if (s.currentTaskId) lastActiveId.current = s.currentTaskId;
       if (expanded) {
         // §6 v5: the broadcast can arrive before the main window's SQLite
         // write finishes — hydrate now AND once more shortly after, so a
@@ -164,6 +168,35 @@ export function WidgetView() {
           {state.currentTitle ?? 'No active task'}
         </p>
         <div className="pointer-events-auto flex gap-1">
+          {state.phase === 'running' && (
+            <button
+              onClick={() => void emitTimerCommand({ cmd: 'pause' })}
+              className="rounded px-1 text-[10px] text-zinc-500 hover:text-zinc-200"
+              title="Pause — the task returns to pending; elapsed time is kept"
+            >
+              ⏸
+            </button>
+          )}
+          {state.phase === 'idle' && lastActiveId.current && (
+            <button
+              onClick={() =>
+                void emitTimerCommand({ cmd: 'resume', taskId: lastActiveId.current! })
+              }
+              className="rounded px-1 text-[10px] text-zinc-500 hover:text-zinc-200"
+              title="Resume the paused task"
+            >
+              ▶
+            </button>
+          )}
+          {state.phase !== 'idle' && (
+            <button
+              onClick={() => void emitTimerCommand({ cmd: 'reset' })}
+              className="rounded px-1 text-[10px] text-zinc-500 hover:text-zinc-200"
+              title="Reset timer to full duration (asks first, in the main window)"
+            >
+              ↺
+            </button>
+          )}
           <button
             onClick={() => void focusMainWindow()}
             className="rounded px-1 text-[10px] text-zinc-500 hover:text-zinc-200"

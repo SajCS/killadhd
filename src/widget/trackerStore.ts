@@ -34,20 +34,52 @@ function documentPiP(): DocumentPictureInPicture | undefined {
     .documentPictureInPicture;
 }
 
-async function openWebWindow(size: { width: number; height: number }): Promise<Window | null> {
+type WebWindowKind = 'pip' | 'popup';
+
+const POS_KEY = 'killadhd.webTrackerPos';
+
+function savedPosition(): { x: number; y: number } | null {
+  try {
+    const raw = localStorage.getItem(POS_KEY);
+    return raw ? (JSON.parse(raw) as { x: number; y: number }) : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberPosition(win: Window): void {
+  try {
+    const x = win.screenX;
+    const y = win.screenY;
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      localStorage.setItem(POS_KEY, JSON.stringify({ x, y }));
+    }
+  } catch {
+    // window already gone — keep the previous value
+  }
+}
+
+async function openWebWindow(size: {
+  width: number;
+  height: number;
+}): Promise<{ win: Window; kind: WebWindowKind } | null> {
   const pip = documentPiP();
   if (pip) {
     try {
-      return await pip.requestWindow(size);
+      return { win: await pip.requestWindow(size), kind: 'pip' };
     } catch {
       // fall through to the popout
     }
   }
-  return window.open(
+  // Popouts reopen where the user last left the tracker (§8 v5).
+  const pos = savedPosition();
+  const at = pos ? `,left=${Math.round(pos.x)},top=${Math.round(pos.y)}` : '';
+  const win = window.open(
     '',
     'killadhd-tracker',
-    `popup=yes,width=${size.width},height=${size.height}`,
+    `popup=yes,width=${size.width},height=${size.height}${at}`,
   );
+  return win ? { win, kind: 'popup' } : null;
 }
 
 interface TrackerState {
@@ -57,12 +89,16 @@ interface TrackerState {
   expanded: boolean;
   /** Web only: the floating window the portal renders into. */
   webWindow: Window | null;
+  /** Web only: how the window was opened (PiP vs popout). */
+  webWindowKind: WebWindowKind | null;
 
   toggle(): Promise<void>;
   /**
-   * Web expand/collapse. Document PiP windows can't be script-resized, so
-   * this closes and reopens the window at the new size — legal because it
-   * runs inside the user's click. (Native resizes its window in place.)
+   * Web expand/collapse (§8 v5): the window is NEVER closed/reopened —
+   * that's what used to reset it to the bottom-right. Popouts are resized
+   * in place (position kept); Document PiP windows can't be script-resized,
+   * so their content adapts within the current window and the user can
+   * drag-resize it. (Native resizes its own Tauri window; untouched here.)
    */
   setExpanded(expanded: boolean): Promise<void>;
   /** Re-read the platform's actual state (desktop visibility can change). */
@@ -73,6 +109,7 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
   open: false,
   expanded: false,
   webWindow: null,
+  webWindowKind: null,
 
   async toggle() {
     if (isTauri()) {
@@ -87,17 +124,21 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
     // Web path — open/close the floating widget window.
     const current = get().webWindow;
     if (current && !current.closed) {
+      rememberPosition(current); // reopen where the user left it (§8 v5)
       current.close();
-      set({ open: false, webWindow: null, expanded: false });
+      set({ open: false, webWindow: null, webWindowKind: null, expanded: false });
       return;
     }
-    const win = await openWebWindow(WEB_SIZES.collapsed);
-    if (!win) return; // popup blocked: stay closed so the button stays truthful
+    const opened = await openWebWindow(WEB_SIZES.collapsed);
+    if (!opened) return; // popup blocked: stay closed so the button stays truthful
+    const { win, kind } = opened;
     win.addEventListener('pagehide', () => {
-      // Only a close of the CURRENT window counts (expand swaps windows).
-      if (get().webWindow === win) set({ open: false, webWindow: null });
+      if (get().webWindow === win) {
+        rememberPosition(win);
+        set({ open: false, webWindow: null, webWindowKind: null });
+      }
     });
-    set({ open: true, webWindow: win, expanded: false });
+    set({ open: true, webWindow: win, webWindowKind: kind, expanded: false });
   },
 
   async setExpanded(expanded) {
@@ -105,19 +146,19 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
       set({ expanded }); // native window resizes itself in WidgetView
       return;
     }
-    const current = get().webWindow;
-    if (!current || current.closed) return;
-    current.close();
-    const win = await openWebWindow(expanded ? WEB_SIZES.expanded : WEB_SIZES.collapsed);
-    if (!win) {
-      set({ open: false, webWindow: null, expanded: false });
-      return;
+    const { webWindow, webWindowKind } = get();
+    if (!webWindow || webWindow.closed) return;
+
+    // §8 v5: same window, kept in place. Popouts resize; PiP content adapts.
+    if (webWindowKind === 'popup') {
+      const size = expanded ? WEB_SIZES.expanded : WEB_SIZES.collapsed;
+      try {
+        webWindow.resizeTo(size.width, size.height);
+      } catch {
+        // some browsers refuse — the content still adapts
+      }
     }
-    win.addEventListener('pagehide', () => {
-      // Ignore the pagehide of the window we just replaced.
-      if (get().webWindow === win) set({ open: false, webWindow: null });
-    });
-    set({ open: true, webWindow: win, expanded });
+    set({ expanded });
   },
 
   async sync() {
