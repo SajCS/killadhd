@@ -38,6 +38,23 @@ export async function listenWidgetState(
   return listen<WidgetState>(WIDGET_STATE_EVENT, (e) => onState(e.payload));
 }
 
+// Start-from-widget (DESIGN_V4 §3.3): the enforcement timer lives ONLY in
+// the main window, so the native widget DELEGATES starts instead of running
+// its own timer. Web needs no event — it shares the main tab's JS context.
+export const START_TASK_EVENT = 'killadhd://start-task';
+
+export async function emitStartTask(taskId: string): Promise<void> {
+  if (!isTauri()) return;
+  const { emitTo } = await import('@tauri-apps/api/event');
+  await emitTo('main', START_TASK_EVENT, taskId);
+}
+
+export async function listenStartTask(onStart: (taskId: string) => void): Promise<() => void> {
+  if (!isTauri()) return () => {};
+  const { listen } = await import('@tauri-apps/api/event');
+  return listen<string>(START_TASK_EVENT, (e) => onStart(e.payload));
+}
+
 // DESIGN_V3 §2.3: the native widget window edits its OWN hydrated store
 // copy (same SQLite file); this event tells the other window to re-read.
 export const DATA_CHANGED_EVENT = 'killadhd://data-changed';

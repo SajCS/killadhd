@@ -101,6 +101,25 @@ describe('MiniBoard (shared widget content)', () => {
   });
 });
 
+describe('Start button (§3.3 v4)', () => {
+  it('renders per pending task and calls the platform-injected onStart', async () => {
+    const user = userEvent.setup();
+    const onStart = vi.fn();
+    useTaskStore.setState({ tasks: [seed('a')] });
+    render(<MiniBoard onStart={onStart} />);
+
+    await user.click(screen.getByLabelText('Start Task a'));
+
+    expect(onStart).toHaveBeenCalledWith('a');
+  });
+
+  it('is absent when no onStart is injected (platform decides)', () => {
+    useTaskStore.setState({ tasks: [seed('a')] });
+    render(<MiniBoard />);
+    expect(screen.queryByLabelText('Start Task a')).toBeNull();
+  });
+});
+
 describe('drag-to-reorder (§3.2 v4)', () => {
   it('dropping onto a scheduled task takes its slot via the placement cascade', async () => {
     // The widget lists TODAY's tasks, so schedule b for later today.

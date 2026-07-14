@@ -4,8 +4,10 @@
  * compact rendering. Shared by BOTH widget platforms; only the window
  * plumbing around it differs (web portal vs native webview).
  *
- * Deliberately excludes Start-now: the enforcement timer lives in the main
- * window, and the widget must never spawn a second one.
+ * Starting from the widget (DESIGN_V4 §3.3) is platform-injected via
+ * `onStart`: the web widget starts in-context (same JS world as the main
+ * tab); the NATIVE widget delegates to the main window over an event so
+ * the enforcement timer only ever runs there.
  */
 import { useRef, useState } from 'react';
 import { format, isSameDay, parseISO } from 'date-fns';
@@ -44,10 +46,12 @@ function MiniRow({
   task,
   notify,
   drag,
+  onStart,
 }: {
   task: Task;
   notify: MutationNotifier;
   drag: DragHandlers;
+  onStart?: (taskId: string) => void;
 }) {
   const updateTask = useTaskStore((s) => s.updateTask);
   const [editing, setEditing] = useState(false);
@@ -170,6 +174,16 @@ function MiniRow({
         {formatMinutes(task.durationMinutes)}
         {task.scheduledStart && ` · ${format(parseISO(task.scheduledStart), 'HH:mm')}`}
       </span>
+      {task.status === 'pending' && onStart && (
+        <button
+          onClick={() => onStart(task.id)}
+          aria-label={`Start ${task.title}`}
+          title="Start now — begins the timer (conflicts are confirmed first)"
+          className="shrink-0 rounded border border-zinc-700 px-1.5 text-xs text-zinc-400 hover:bg-zinc-700 hover:text-zinc-100"
+        >
+          ▶
+        </button>
+      )}
       {task.status === 'pending' && (
         <button
           onClick={() => {
@@ -189,7 +203,13 @@ function MiniRow({
   );
 }
 
-export function MiniBoard({ notify = () => {} }: { notify?: MutationNotifier }) {
+export function MiniBoard({
+  notify = () => {},
+  onStart,
+}: {
+  notify?: MutationNotifier;
+  onStart?: (taskId: string) => void;
+}) {
   const tasks = useTaskStore((s) => s.tasks);
   const addTask = useTaskStore((s) => s.addTask);
   const dayEndsAt = useTaskStore((s) => s.settings.dayEndsAt);
@@ -279,7 +299,7 @@ export function MiniBoard({ notify = () => {} }: { notify?: MutationNotifier }) 
       ) : (
         <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {open.map((t) => (
-            <MiniRow key={t.id} task={t} notify={notify} drag={drag} />
+            <MiniRow key={t.id} task={t} notify={notify} drag={drag} onStart={onStart} />
           ))}
         </ul>
       )}

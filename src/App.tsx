@@ -19,9 +19,11 @@ import { TaskList } from './ui/TaskList';
 import { UpdateDialog } from './ui/UpdateDialog';
 import { applyTheme, THEME_CYCLE, THEME_LABEL, watchSystemTheme } from './ui/theme';
 import { useUpdateStore } from './stores/updateStore';
+import { useConfirmStore } from './stores/confirmStore';
+import { requestStartNow } from './ui/scheduleActions';
 import { upsertWeek, weeklyStats, weekStartOf } from './logic/progress';
 import { byPlanOrder } from './logic/scheduler';
-import { emitWidgetState, listenDataChanged, showWidget } from './widget/widgetSync';
+import { emitWidgetState, listenDataChanged, listenStartTask, showWidget } from './widget/widgetSync';
 import { trackerTooltip, useTrackerStore } from './widget/trackerStore';
 import { WebTrackerPortal } from './widget/WebTrackerPortal';
 
@@ -118,6 +120,17 @@ function App() {
   // Widget-made edits (native window has its own store copy) → re-read.
   useEffect(() => {
     const stop = listenDataChanged(() => void useTaskStore.getState().hydrate());
+    return () => void stop.then((un) => un());
+  }, []);
+
+  // Start requested from the native widget (§3.3 v4): run the normal
+  // Start-now flow here — the timer only ever lives in this window. If it
+  // needs a confirmation, surface this window so the dialog is seen.
+  useEffect(() => {
+    const stop = listenStartTask((taskId) => {
+      requestStartNow(taskId);
+      if (useConfirmStore.getState().request) void demandAttention();
+    });
     return () => void stop.then((un) => un());
   }, []);
 
