@@ -68,7 +68,10 @@ body {
   --fc-border-color: var(--edge);
   --fc-page-bg-color: var(--panel);
   --fc-neutral-bg-color: var(--raised);
-  --fc-today-bg-color: color-mix(in oklab, var(--primary) 7%, transparent);
+  /* Today highlight (§2 v5): a faint CHROMATIC tint. A luminance tint (old
+     value) lifted the column bg to the grid-line colour and erased the
+     lines; a low-alpha blue keeps them visible in both themes. */
+  --fc-today-bg-color: rgb(59 130 246 / 0.09);
   --fc-now-indicator-color: #ef4444;
   --fc-button-bg-color: var(--field);
   --fc-button-border-color: var(--edge);

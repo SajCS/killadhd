@@ -101,6 +101,18 @@ function BacklogItem({ task }: { task: Task }) {
   );
 }
 
+/** FullCalendar view names ↔ the persisted Settings.calendarView (§1 v5). */
+const VIEW_TO_SETTING: Record<string, 'day' | 'week' | 'month'> = {
+  timeGridDay: 'day',
+  timeGridWeek: 'week',
+  dayGridMonth: 'month',
+};
+const SETTING_TO_VIEW: Record<'day' | 'week' | 'month', string> = {
+  day: 'timeGridDay',
+  week: 'timeGridWeek',
+  month: 'dayGridMonth',
+};
+
 export function CalendarView() {
   const tasks = useTaskStore((s) => s.tasks);
   const settings = useTaskStore((s) => s.settings);
@@ -184,7 +196,15 @@ export function CalendarView() {
       <div className="ka-calendar rounded-xl border border-edge bg-panel p-2">
         <FullCalendar
           plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
-          initialView="timeGridDay"
+          initialView={SETTING_TO_VIEW[settings.calendarView] ?? 'timeGridDay'}
+          datesSet={(arg) => {
+            // Persist the chosen range so it survives re-renders and
+            // restarts (§1 v5). Only write on real changes.
+            const next = VIEW_TO_SETTING[arg.view.type];
+            if (next && next !== useTaskStore.getState().settings.calendarView) {
+              void saveSettings({ calendarView: next });
+            }
+          }}
           headerToolbar={{
             left: 'prev,next today',
             center: 'title',

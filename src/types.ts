@@ -76,6 +76,8 @@ export interface Settings {
   dayEndsAt: string; // "23:00" — end-of-day boundary
   theme: ThemeMode; // DESIGN_CALENDAR §7 — default 'system'
   autoUpdate: boolean; // DESIGN_V2 §1 — default true
+  calendarView: 'day' | 'week' | 'month'; // DESIGN_V5 §1 — persisted range
+  conflictPromptEnabled: boolean; // DESIGN_V5 §10 — overlap silently when false (default)
   scoringEnabled: boolean; // DESIGN_V2 §11.3 — scores are optional
   scoreHistory: WeeklyScoreEntry[]; // DESIGN_V2 §11.2 — look back at past weeks
   alarmSound: string; // sound to play on timer expiry
@@ -89,6 +91,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dayEndsAt: '23:00',
   theme: 'system',
   autoUpdate: true,
+  calendarView: 'day',
+  conflictPromptEnabled: false,
   scoringEnabled: true,
   scoreHistory: [],
   alarmSound: 'beep',
