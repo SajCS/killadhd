@@ -13,13 +13,22 @@ Adding time pushes everything else back. Nothing gets quietly ignored.
 
 ---
 
-## Get started (download)
+## Download
 
-Grab the latest installer from the
-[**Releases page**](https://github.com/SajCS/killadhd/releases/latest) —
-macOS (`.dmg`), Windows (`.exe`/`.msi`), or Linux (`.AppImage`/`.deb`). The app
-itself also shows OS-matched download buttons, and once installed it keeps
-itself current via signed auto-updates.
+Grab the installer for your platform from the
+[**latest release**](https://github.com/SajCS/killadhd/releases/latest):
+
+| Platform | File | Where |
+|---|---|---|
+| **macOS** (Apple Silicon) | `.dmg` | [latest release](https://github.com/SajCS/killadhd/releases/latest) |
+| **Windows** | `.exe` installer (or `.msi`) | [latest release](https://github.com/SajCS/killadhd/releases/latest) |
+| **Linux** | `.AppImage` (or `.deb`) | [latest release](https://github.com/SajCS/killadhd/releases/latest) |
+
+Release assets are named `KillADHD_<version>_<arch>.<ext>` (e.g.
+`KillADHD_0.4.0_aarch64.dmg`, `KillADHD_0.4.0_x64-setup.exe`,
+`KillADHD_0.4.0_amd64.AppImage`), so direct links can target a specific
+version if needed. Once installed, the app keeps itself current via signed
+auto-updates.
 
 > Unsigned builds show a one-time OS warning: macOS — right-click the app →
 > Open; Windows — “More info” → “Run anyway”. (Code signing comes later.)

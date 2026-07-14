@@ -6,7 +6,6 @@ import { useTimerStore } from './stores/timerStore';
 import { ActiveTaskPanel } from './ui/ActiveTaskPanel';
 import { CalendarView } from './ui/CalendarView';
 import { ConfirmMoveDialog } from './ui/ConfirmMoveDialog';
-import { DownloadSection } from './ui/DownloadSection';
 import { DeadlineConflictDialog } from './ui/DeadlineConflictDialog';
 import { UndoBar } from './ui/UndoBar';
 import { EnforcementDialog } from './ui/EnforcementDialog';
@@ -247,7 +246,6 @@ function App() {
           <p className="py-6 text-center text-sm text-faint">Loading…</p>
         )}
 
-        <DownloadSection />
         <GuidanceFooter />
       </div>
 
