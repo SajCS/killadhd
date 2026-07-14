@@ -7,7 +7,7 @@
  * Deliberately excludes Start-now: the enforcement timer lives in the main
  * window, and the widget must never spawn a second one.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { format, isSameDay, parseISO } from 'date-fns';
 import { defaultDeadline, requiresDeadline } from '../logic/deadline';
 import { useTaskStore } from '../stores/taskStore';
@@ -35,7 +35,20 @@ function todayOpen(tasks: Task[]): Task[] {
  * title, duration, and start — the same store actions and scheduling rules
  * as the main view (resize/placement cascades, confirm dialogs included).
  */
-function MiniRow({ task, notify }: { task: Task; notify: MutationNotifier }) {
+interface DragHandlers {
+  onDragStart(taskId: string): void;
+  onDropOn(taskId: string): void;
+}
+
+function MiniRow({
+  task,
+  notify,
+  drag,
+}: {
+  task: Task;
+  notify: MutationNotifier;
+  drag: DragHandlers;
+}) {
   const updateTask = useTaskStore((s) => s.updateTask);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(task.title);
@@ -130,7 +143,19 @@ function MiniRow({ task, notify }: { task: Task; notify: MutationNotifier }) {
   }
 
   return (
-    <li className="flex items-center gap-2 rounded-md border border-zinc-700/60 bg-zinc-800/60 px-2 py-1.5">
+    <li
+      draggable
+      onDragStart={() => drag.onDragStart(task.id)}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        drag.onDropOn(task.id);
+      }}
+      data-testid={`mini-row-${task.id}`}
+      title="Drag to reorder"
+      className="flex cursor-grab items-center gap-2 rounded-md border border-zinc-700/60 bg-zinc-800/60 px-2 py-1.5 active:cursor-grabbing"
+    >
+      <span aria-hidden className="shrink-0 text-[9px] leading-none text-zinc-600">⋮⋮</span>
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${QUADRANT_META[task.quadrant].dot}`} />
       <button
         onClick={openEditor}
@@ -169,8 +194,45 @@ export function MiniBoard({ notify = () => {} }: { notify?: MutationNotifier }) 
   const addTask = useTaskStore((s) => s.addTask);
   const dayEndsAt = useTaskStore((s) => s.settings.dayEndsAt);
   const [title, setTitle] = useState('');
+  const draggedId = useRef<string | null>(null);
 
   const open = todayOpen(tasks);
+
+  // Drag-to-reorder (DESIGN_V4 §3.2) — no new scheduling logic:
+  //  - dropping on a SCHEDULED task takes its start slot via the existing
+  //    placement cascade (deadlines, push-back, busy blocks, and the
+  //    Push / Overlap / Cancel dialog all apply);
+  //  - dropping on a backlog task just reorders the plan (sortOrder).
+  const drag: DragHandlers = {
+    onDragStart(taskId) {
+      draggedId.current = taskId;
+    },
+    onDropOn(targetId) {
+      const sourceId = draggedId.current;
+      draggedId.current = null;
+      if (!sourceId || sourceId === targetId) return;
+      const all = useTaskStore.getState().tasks;
+      const target = all.find((t) => t.id === targetId);
+      if (!target) return;
+
+      if (target.scheduledStart) {
+        requestPlaceAt(sourceId, target.scheduledStart);
+      } else {
+        // Renumber the visible list with the source moved before the target.
+        const order = todayOpen(all).filter((t) => t.id !== sourceId);
+        const at = order.findIndex((t) => t.id === targetId);
+        const source = all.find((t) => t.id === sourceId);
+        if (!source || at < 0) return;
+        order.splice(at, 0, source);
+        const renumbered = all.map((t) => {
+          const index = order.findIndex((o) => o.id === t.id);
+          return index >= 0 && t.sortOrder !== index + 1 ? { ...t, sortOrder: index + 1 } : t;
+        });
+        void useTaskStore.getState().applyTasks(renumbered);
+      }
+      notify();
+    },
+  };
 
   async function add() {
     const trimmed = title.trim();
@@ -217,7 +279,7 @@ export function MiniBoard({ notify = () => {} }: { notify?: MutationNotifier }) 
       ) : (
         <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {open.map((t) => (
-            <MiniRow key={t.id} task={t} notify={notify} />
+            <MiniRow key={t.id} task={t} notify={notify} drag={drag} />
           ))}
         </ul>
       )}

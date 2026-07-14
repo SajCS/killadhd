@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useConfirmStore } from '../stores/confirmStore';
 import { useTaskStore } from '../stores/taskStore';
 import type { Task } from '../types';
 import { DEFAULT_SETTINGS, newTask } from '../types';
@@ -36,6 +37,7 @@ beforeEach(() => {
     undoStack: [],
   });
   useTrackerStore.setState({ open: false, expanded: false, webWindow: null });
+  useConfirmStore.setState({ request: null });
 });
 
 describe('MiniBoard (shared widget content)', () => {
@@ -96,6 +98,54 @@ describe('MiniBoard (shared widget content)', () => {
     expect(placed.scheduledStart).toBeTruthy();
     expect(new Date(placed.scheduledStart!).getHours()).toBe(10);
     expect(placed.scheduledEnd).toBeTruthy(); // end derived by the engine
+  });
+});
+
+describe('drag-to-reorder (§3.2 v4)', () => {
+  it('dropping onto a scheduled task takes its slot via the placement cascade', async () => {
+    // The widget lists TODAY's tasks, so schedule b for later today.
+    const slot = new Date();
+    slot.setHours(22, 0, 0, 0);
+    const slotEnd = new Date(slot.getTime() + 30 * 60_000);
+    useTaskStore.setState({
+      tasks: [
+        seed('a'), // backlog task being dragged
+        seed('b', {
+          scheduledStart: slot.toISOString(),
+          scheduledEnd: slotEnd.toISOString(),
+        }),
+      ],
+    });
+    render(<MiniBoard />);
+
+    fireEvent.dragStart(screen.getByTestId('mini-row-a'));
+    fireEvent.drop(screen.getByTestId('mini-row-b'));
+
+    // The existing conflict dialog gates the move (Push / Overlap / Cancel).
+    expect(useConfirmStore.getState().request).not.toBeNull();
+    await useConfirmStore.getState().resolve(true); // Push
+
+    // a took b's slot; b was pushed by the existing cascade.
+    expect(new Date(task('a').scheduledStart!).getTime()).toBe(slot.getTime());
+    expect(new Date(task('b').scheduledStart!).getTime()).toBeGreaterThan(slot.getTime());
+  });
+
+  it('dropping onto a backlog task reorders the plan (sortOrder)', async () => {
+    const a = seed('a');
+    const b = seed('b');
+    const c = seed('c');
+    a.sortOrder = 1;
+    b.sortOrder = 2;
+    c.sortOrder = 3;
+    useTaskStore.setState({ tasks: [a, b, c] });
+    render(<MiniBoard />);
+
+    fireEvent.dragStart(screen.getByTestId('mini-row-c'));
+    fireEvent.drop(screen.getByTestId('mini-row-a'));
+    await new Promise((r) => setTimeout(r, 0));
+
+    const order = [...useTaskStore.getState().tasks].sort((x, y) => x.sortOrder - y.sortOrder);
+    expect(order.map((t) => t.id)).toEqual(['c', 'a', 'b']);
   });
 });
 
