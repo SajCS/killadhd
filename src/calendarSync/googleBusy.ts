@@ -150,17 +150,22 @@ async function getAccessToken(): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// Fetch (§1.3): the freeBusy endpoint returns times only.
+// Fetch (§1.3): READ-ONLY, one-way INTO the app (DESIGN_V4 §1.1). The ONLY
+// Google endpoint this module ever touches is the free/busy query below —
+// KillADHD never creates, edits, or pushes anything into Google Calendar,
+// and the freebusy scope could not write even if asked to.
 // ---------------------------------------------------------------------------
 
-export async function syncBusyBlocks(): Promise<SyncState> {
-  if (!GOOGLE_CLIENT_ID) throw new Error('Google client ID is not configured');
-  const token = await getAccessToken();
+export const FREEBUSY_ENDPOINT = 'https://www.googleapis.com/calendar/v3/freeBusy';
 
-  const timeMin = new Date();
-  const timeMax = new Date(timeMin.getTime() + SYNC_WINDOW_DAYS * 24 * 60 * 60_000);
-  const response = await fetch('https://www.googleapis.com/calendar/v3/freeBusy', {
-    method: 'POST',
+/** The single Google call: query busy ranges for the primary calendar. */
+export async function fetchFreeBusy(
+  token: string,
+  timeMin: Date,
+  timeMax: Date,
+): Promise<BusyBlock[]> {
+  const response = await fetch(FREEBUSY_ENDPOINT, {
+    method: 'POST', // POST is the freeBusy QUERY verb — it reads, never writes
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
@@ -172,18 +177,27 @@ export async function syncBusyBlocks(): Promise<SyncState> {
     }),
   });
   if (!response.ok) throw new Error(`freeBusy request failed (${response.status})`);
-
   const data = (await response.json()) as {
     calendars?: { primary?: { busy?: BusyBlock[] } };
   };
-  return saveSync(data.calendars?.primary?.busy ?? []);
+  return data.calendars?.primary?.busy ?? [];
 }
 
-/** Consent prompt copy (§1.1) — accurate, no overstated guarantees. */
+export async function syncBusyBlocks(): Promise<SyncState> {
+  if (!GOOGLE_CLIENT_ID) throw new Error('Google client ID is not configured');
+  const token = await getAccessToken();
+  const timeMin = new Date();
+  const timeMax = new Date(timeMin.getTime() + SYNC_WINDOW_DAYS * 24 * 60 * 60_000);
+  return saveSync(await fetchFreeBusy(token, timeMin, timeMax));
+}
+
+/** Consent prompt copy (DESIGN_V3 §1.1 + DESIGN_V4 §1.4) — accurate, and
+ *  explicit that this is read-only, one-way, into the app. */
 export const CONSENT_POINTS: string[] = [
-  "KillADHD will see when you're busy — the start and end times of your events — so it can schedule around them.",
-  'It will not see event titles, descriptions, attendees, or locations.',
-  'This data is stored only on this device and is never sent to any KillADHD server (there isn’t one).',
-  "You'll sign in with Google to grant this. KillADHD only asks for free/busy access and does not request, use, or store your email or profile.",
+  "KillADHD will read when you're busy from your Google Calendar — the start and end times of your events — so it can schedule around your meetings.",
+  'KillADHD will never add to, change, or write anything to your Google Calendar. It reads busy times; that is all.',
+  'It sees only your busy times — not event titles, descriptions, attendees, or locations.',
+  'This data stays on your device and is never sent to any KillADHD server (there isn’t one).',
+  "You'll sign in with Google to grant this. KillADHD only asks for read-only free/busy access and does not request, use, or store your email or profile.",
   'You can disconnect and delete this data at any time.',
 ];

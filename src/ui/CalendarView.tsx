@@ -115,14 +115,18 @@ export function CalendarView() {
       ...tasks
         .filter((t) => t.scheduledStart && t.scheduledEnd && t.status !== 'deferred')
         .map(taskToEvent),
-      // External busy time (§1.4 v3): read-only background, clearly not a
-      // KillADHD task — free/busy only, so there is no title to show.
+      // Google busy time (DESIGN_V4 §1.2): non-editable, clearly labelled,
+      // visually distinct from tasks. KillADHD can never move these —
+      // free/busy is read-only, so there's no title beyond "Busy".
       ...busyBlocks.map((b, i) => ({
         id: `busy-${i}`,
+        title: 'Busy (Google Calendar)',
         start: b.start,
         end: b.end,
-        display: 'background' as const,
-        classNames: ['ka-busy'],
+        editable: false,
+        backgroundColor: 'transparent',
+        borderColor: 'transparent',
+        classNames: ['ka-event', 'ka-busy'],
       })),
     ],
     [tasks, busyBlocks],

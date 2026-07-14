@@ -26,6 +26,27 @@ function newDeadlineConflicts(result: PlacementResult): DeadlineConflict[] {
 }
 
 /**
+ * DESIGN_V4 §1.2: warn when the acted-on task would sit on Google busy
+ * time. KillADHD can only move its own tasks, never the Google event, so
+ * the dialog offers Confirm (do it anyway) / Cancel (pick another time).
+ */
+function busyOverlapWarning(result: PlacementResult, taskId: string): string | undefined {
+  const anchor = result.tasks.find((t) => t.id === taskId);
+  if (!anchor?.scheduledStart || !anchor.scheduledEnd) return undefined;
+  const { busyBlocks = [] } = dayWindowOf(useTaskStore.getState().settings);
+  // Compare as instants — Google sends UTC "Z" strings, the app stores
+  // local-offset ISO; lexicographic comparison would lie across formats.
+  const start = new Date(anchor.scheduledStart).getTime();
+  const end = new Date(anchor.scheduledEnd).getTime();
+  const overlapsBusy = busyBlocks.some(
+    (b) => start < new Date(b.end).getTime() && end > new Date(b.start).getTime(),
+  );
+  return overlapsBusy
+    ? 'This time is blocked by a Google Calendar event ("Busy"). KillADHD can’t move the Google event — confirm to schedule over it anyway, or cancel and pick another time.'
+    : undefined;
+}
+
+/**
  * Apply directly when nothing conflicts; otherwise confirm first. When the
  * conflict comes from real moves (not just a deadline warning), the dialog
  * also offers "Overlap" (§5): keep both tasks at the same time.
@@ -37,14 +58,17 @@ function applyWithConfirm(
   apply: () => Promise<void>,
   revert?: () => void,
   applyOverlap?: () => Promise<void>,
+  anchorTaskId?: string,
 ): void {
   const deadlineConflicts = newDeadlineConflicts(result);
-  if (result.moves.length === 0 && deadlineConflicts.length === 0) {
+  const busyWarning = anchorTaskId ? busyOverlapWarning(result, anchorTaskId) : undefined;
+  if (result.moves.length === 0 && deadlineConflicts.length === 0 && !busyWarning) {
     void apply();
     return;
   }
   useConfirmStore.getState().ask({
-    title,
+    title: result.moves.length > 0 ? title : (busyWarning ? 'This slot is blocked time' : title),
+    body: busyWarning,
     moves: result.moves,
     deadlineConflicts,
     confirmLabel,
@@ -95,6 +119,7 @@ export function requestStartNow(taskId: string, now = new Date()): void {
     undefined,
     // Overlap: work concurrently — start without pushing anything (§5).
     () => useTimerStore.getState().start(taskId, now.getTime(), { overlap: true }),
+    taskId,
   );
 }
 
@@ -111,6 +136,7 @@ export function requestPlaceAt(taskId: string, startIso: string, revert?: () => 
     () => applyPlacement(placement),
     revert,
     () => applyPlacement(overlapPlacement(tasks, placement, taskId)),
+    taskId,
   );
 }
 
@@ -131,6 +157,7 @@ export function requestResize(
     () => applyPlacement(placement),
     revert,
     () => applyPlacement(overlapPlacement(tasks, placement, taskId)),
+    taskId,
   );
 }
 

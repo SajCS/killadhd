@@ -119,14 +119,20 @@ body {
   outline: 2px dashed #3b82f6;
   outline-offset: 1px;
 }
-/* External calendar busy time (DESIGN_V3 §1.4): read-only background. */
+/* Google Calendar busy time (DESIGN_V4 §1.2): non-editable, labelled,
+   clearly not a KillADHD task. */
 .ka-calendar .ka-busy {
   background: repeating-linear-gradient(
     135deg,
-    color-mix(in oklab, var(--body-text) 12%, transparent) 0 4px,
-    color-mix(in oklab, var(--body-text) 4%, transparent) 4px 10px
+    color-mix(in oklab, var(--body-text) 14%, transparent) 0 4px,
+    color-mix(in oklab, var(--body-text) 5%, transparent) 4px 10px
   );
-  opacity: 0.6;
+  border: 1px dashed var(--edge-strong);
+  cursor: not-allowed;
+}
+.ka-calendar .ka-busy .fc-event-title,
+.ka-calendar .ka-busy .fc-event-time {
+  color: var(--muted-text);
 }
 
 /* Intentionally concurrent tasks (DESIGN_V3 §5): hatched fill so the

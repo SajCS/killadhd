@@ -14,6 +14,8 @@ import { newTask } from '../types';
 import {
   CONSENT_POINTS,
   disconnectCalendarSync,
+  fetchFreeBusy,
+  FREEBUSY_ENDPOINT,
   FREEBUSY_SCOPE,
   getBusyBlocks,
   getSyncState,
@@ -54,16 +56,38 @@ describe('scope & consent copy (§1.1)', () => {
     expect(FREEBUSY_SCOPE).toBe('https://www.googleapis.com/auth/calendar.freebusy');
   });
 
-  it('states what is and is not accessed, without overstated guarantees', () => {
+  it('states the read-only direction and what is/isn\'t accessed (§1.4 v4)', () => {
     const all = CONSENT_POINTS.join(' ');
-    expect(all).toMatch(/when you're busy/i);
-    expect(all).toMatch(/not see event titles, descriptions, attendees, or locations/i);
-    expect(all).toMatch(/only on this device/i);
+    expect(all).toMatch(/read when you're busy from your google calendar/i);
+    // The v4 point: never writes, one-way into the app.
+    expect(all).toMatch(/never add to, change, or write anything to your google calendar/i);
+    expect(all).toMatch(/not event titles, descriptions, attendees, or locations/i);
+    expect(all).toMatch(/stays on your device/i);
     expect(all).toMatch(/does not request, use, or store your email or profile/i);
     expect(all).toMatch(/disconnect and delete/i);
     // Honesty limits: never claim "no PII" or that the app can't know the user.
     expect(all).not.toMatch(/no PII/i);
     expect(all).not.toMatch(/cannot know/i);
+  });
+
+  it('the whole flow makes exactly one Google call — the read-only freeBusy query (§1.1 v4)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ calendars: { primary: { busy: [] } } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchFreeBusy('tok', parseISO('2026-07-14T00:00:00'), parseISO('2026-07-21T00:00:00'));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(FREEBUSY_ENDPOINT);
+    expect(url).not.toMatch(/events/); // never the events (write-capable) API
+    // POST here is the freeBusy QUERY verb — the request body is a time
+    // window + calendar id only; nothing resembling an event payload.
+    expect(init.method).toBe('POST');
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(['items', 'timeMax', 'timeMin']);
   });
 });
 
