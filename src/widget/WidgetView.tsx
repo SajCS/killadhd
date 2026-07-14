@@ -93,10 +93,21 @@ export function WidgetView() {
   // hydrates on every state broadcast so edits from the main window appear.
   const [expanded, setExpanded] = useState(false);
 
+  const rehydrateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const stop = listenWidgetState((s) => {
       setState(s);
-      if (expanded) void useTaskStore.getState().hydrate();
+      if (expanded) {
+        // §6 v5: the broadcast can arrive before the main window's SQLite
+        // write finishes — hydrate now AND once more shortly after, so a
+        // completion always shows up immediately and never stays stale.
+        void useTaskStore.getState().hydrate();
+        if (rehydrateTimer.current) clearTimeout(rehydrateTimer.current);
+        rehydrateTimer.current = setTimeout(
+          () => void useTaskStore.getState().hydrate(),
+          400,
+        );
+      }
     });
     void (async () => {
       const settings = await (await getDb()).loadSettings();
