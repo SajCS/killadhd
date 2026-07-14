@@ -14,6 +14,7 @@ import { format, parseISO } from 'date-fns';
 import { getDb } from '../db/database';
 import { useTaskStore } from '../stores/taskStore';
 import { formatCountdown, formatMinutes, QUADRANT_META } from '../ui/quadrant';
+import { ConfirmMoveDialog } from '../ui/ConfirmMoveDialog';
 import { MiniBoard } from './MiniBoard';
 import { emitDataChanged, focusMainWindow, listenWidgetState } from './widgetSync';
 import type { WidgetState } from './widgetSync';
@@ -196,6 +197,9 @@ export function WidgetView() {
         // edits ping the main window so both stay in sync.
         <div className="pointer-events-auto mt-2 flex min-h-0 flex-1 flex-col border-t border-zinc-800 pt-2">
           <MiniBoard notify={() => void emitDataChanged()} />
+          {/* Widget edits run the same confirm-before-move rules; the
+              dialog must be visible in THIS window (§3.1). */}
+          <ConfirmMoveDialog />
         </div>
       ) : (
         // Collapsed side list (§2.2): the rest of today's tasks.

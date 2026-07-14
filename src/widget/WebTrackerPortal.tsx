@@ -12,6 +12,7 @@ import { isSameDay, parseISO } from 'date-fns';
 import { useTaskStore } from '../stores/taskStore';
 import { useTimerStore } from '../stores/timerStore';
 import { formatCountdown, QUADRANT_META } from '../ui/quadrant';
+import { ConfirmMoveDialog } from '../ui/ConfirmMoveDialog';
 import { MiniBoard } from './MiniBoard';
 import { useTrackerStore } from './trackerStore';
 
@@ -108,6 +109,9 @@ function WebTrackerView() {
       {expanded ? (
         <div className="mt-3 flex min-h-0 flex-1 flex-col border-t border-zinc-800 pt-2">
           <MiniBoard />
+          {/* Same confirm dialog, rendered in the floating window too so
+              widget-initiated cascades are visible here (§3.1). */}
+          <ConfirmMoveDialog />
         </div>
       ) : (
         remaining.length > 0 && (

@@ -7,7 +7,7 @@
  * Tauri window and is untouched by these web mechanics (§2.5).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useTaskStore } from '../stores/taskStore';
 import type { Task } from '../types';
@@ -63,17 +63,39 @@ describe('MiniBoard (shared widget content)', () => {
     expect(notify).toHaveBeenCalled();
   });
 
-  it('edits a title inline through the same store', async () => {
+  it('edits title AND duration through the same store (§3.1 v4)', async () => {
+    const user = userEvent.setup();
+    useTaskStore.setState({ tasks: [seed('a')] });
+    render(<MiniBoard />);
+
+    await user.click(screen.getByText('Task a')); // opens the row editor
+    const input = screen.getByLabelText('Edit Task a');
+    await user.clear(input);
+    await user.type(input, 'Renamed from widget');
+    const minutes = screen.getByLabelText('Duration minutes');
+    await user.clear(minutes);
+    await user.type(minutes, '45');
+    await user.click(screen.getByText('Save'));
+
+    expect(task('a').title).toBe('Renamed from widget');
+    expect(task('a').durationMinutes).toBe(45);
+  });
+
+  it('editing the start places the task through the scheduling rules (§3.1 v4)', async () => {
     const user = userEvent.setup();
     useTaskStore.setState({ tasks: [seed('a')] });
     render(<MiniBoard />);
 
     await user.click(screen.getByText('Task a'));
-    const input = screen.getByLabelText('Edit Task a');
-    await user.clear(input);
-    await user.type(input, 'Renamed from widget{Enter}');
+    fireEvent.change(screen.getByLabelText('Start of Task a'), {
+      target: { value: '2026-07-15T10:00' },
+    });
+    await user.click(screen.getByText('Save'));
 
-    expect(task('a').title).toBe('Renamed from widget');
+    const placed = task('a');
+    expect(placed.scheduledStart).toBeTruthy();
+    expect(new Date(placed.scheduledStart!).getHours()).toBe(10);
+    expect(placed.scheduledEnd).toBeTruthy(); // end derived by the engine
   });
 });
 

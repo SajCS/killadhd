@@ -8,11 +8,13 @@
  * window, and the widget must never spawn a second one.
  */
 import { useState } from 'react';
-import { isSameDay, parseISO } from 'date-fns';
+import { format, isSameDay, parseISO } from 'date-fns';
 import { defaultDeadline, requiresDeadline } from '../logic/deadline';
 import { useTaskStore } from '../stores/taskStore';
 import type { Task } from '../types';
+import { DurationInput } from '../ui/DurationInput';
 import { formatMinutes, QUADRANT_META } from '../ui/quadrant';
+import { requestPlaceAt, requestResize, requestUnschedule } from '../ui/scheduleActions';
 
 /** Ping the other window (native) that tasks changed; no-op on web. */
 export type MutationNotifier = () => void;
@@ -28,45 +30,120 @@ function todayOpen(tasks: Task[]): Task[] {
     .sort((a, b) => (a.scheduledStart ?? '9999').localeCompare(b.scheduledStart ?? '9999'));
 }
 
+/**
+ * One task row. Expands into a compact editor (DESIGN_V4 §3.1) covering
+ * title, duration, and start — the same store actions and scheduling rules
+ * as the main view (resize/placement cascades, confirm dialogs included).
+ */
 function MiniRow({ task, notify }: { task: Task; notify: MutationNotifier }) {
   const updateTask = useTaskStore((s) => s.updateTask);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(task.title);
+  const [duration, setDuration] = useState(task.durationMinutes);
+  const [start, setStart] = useState(
+    task.scheduledStart ? format(parseISO(task.scheduledStart), "yyyy-MM-dd'T'HH:mm") : '',
+  );
 
-  async function saveTitle() {
+  function openEditor() {
+    setTitle(task.title);
+    setDuration(task.durationMinutes);
+    setStart(
+      task.scheduledStart ? format(parseISO(task.scheduledStart), "yyyy-MM-dd'T'HH:mm") : '',
+    );
+    setEditing(true);
+  }
+
+  async function save() {
     const trimmed = title.trim();
     if (trimmed && trimmed !== task.title) {
       await updateTask(task.id, { title: trimmed });
-      notify();
     }
+
+    // Duration/timing changes flow through the same scheduling rules as the
+    // main view (§3.1): resize cascade when scheduled, plain update when not.
+    const newDuration = Math.max(Math.round(duration), 1);
+    const oldStart = task.scheduledStart
+      ? format(parseISO(task.scheduledStart), "yyyy-MM-dd'T'HH:mm")
+      : '';
+    if (!task.scheduledStart || !start) {
+      if (newDuration !== task.durationMinutes) {
+        await updateTask(task.id, { durationMinutes: newDuration });
+      }
+    } else if (start === oldStart && newDuration !== task.durationMinutes) {
+      requestResize(task.id, newDuration);
+    }
+    if (start !== oldStart) {
+      if (newDuration !== task.durationMinutes) {
+        await updateTask(task.id, { durationMinutes: newDuration });
+      }
+      if (start) requestPlaceAt(task.id, new Date(start).toISOString());
+      else requestUnschedule(task.id);
+    }
+
+    notify();
     setEditing(false);
+  }
+
+  if (editing) {
+    return (
+      <li className="space-y-1.5 rounded-md border border-zinc-600 bg-zinc-800/80 px-2 py-2">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          aria-label={`Edit ${task.title}`}
+          className="w-full rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 text-xs text-zinc-100 outline-none"
+        />
+        <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
+          <DurationInput value={duration} onChange={setDuration} />
+        </div>
+        <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
+          start
+          <input
+            type="datetime-local"
+            aria-label={`Start of ${task.title}`}
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+            className="rounded border border-zinc-600 bg-zinc-900 px-1 py-0.5 text-[11px] text-zinc-100 outline-none [color-scheme:dark]"
+          />
+          {start && (
+            <button onClick={() => setStart('')} className="underline decoration-dotted hover:text-zinc-200">
+              clear
+            </button>
+          )}
+        </div>
+        <div className="flex gap-1.5">
+          <button
+            onClick={() => setEditing(false)}
+            className="flex-1 rounded border border-zinc-700 py-1 text-[11px] text-zinc-400 hover:bg-zinc-700"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => void save()}
+            className="flex-1 rounded bg-zinc-100 py-1 text-[11px] font-medium text-zinc-900"
+          >
+            Save
+          </button>
+        </div>
+      </li>
+    );
   }
 
   return (
     <li className="flex items-center gap-2 rounded-md border border-zinc-700/60 bg-zinc-800/60 px-2 py-1.5">
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${QUADRANT_META[task.quadrant].dot}`} />
-      {editing ? (
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => void saveTitle()}
-          onKeyDown={(e) => e.key === 'Enter' && void saveTitle()}
-          autoFocus
-          aria-label={`Edit ${task.title}`}
-          className="min-w-0 flex-1 rounded border border-zinc-600 bg-zinc-900 px-1 py-0.5 text-xs text-zinc-100 outline-none"
-        />
-      ) : (
-        <button
-          onClick={() => setEditing(true)}
-          title="Edit title"
-          className="min-w-0 flex-1 truncate text-left text-xs text-zinc-100 hover:text-white"
-        >
-          {task.title}
-          {task.status === 'active' && <span className="ml-1 text-emerald-400">●</span>}
-        </button>
-      )}
+      <button
+        onClick={openEditor}
+        title="Edit title, duration, and start"
+        aria-label={`Edit ${task.title}`}
+        className="min-w-0 flex-1 truncate text-left text-xs text-zinc-100 hover:text-white"
+      >
+        {task.title}
+        {task.status === 'active' && <span className="ml-1 text-emerald-400">●</span>}
+      </button>
       <span className="shrink-0 text-[10px] text-zinc-500">
         {formatMinutes(task.durationMinutes)}
+        {task.scheduledStart && ` · ${format(parseISO(task.scheduledStart), 'HH:mm')}`}
       </span>
       {task.status === 'pending' && (
         <button
