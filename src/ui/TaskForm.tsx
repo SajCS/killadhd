@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { addDays, format, formatISO, isSameDay, parseISO, set, startOfDay } from 'date-fns';
-import { getBusyBlocks } from '../calendarSync/googleBusy';
+import { activeBusyBlocks } from '../calendarSync/googleBusy';
 import { defaultDeadline, requiresDeadline } from '../logic/deadline';
 import { freeSlots } from '../logic/freeSlots';
 import { snapToNextSlot, SLOT_MINUTES } from '../logic/time';
@@ -215,7 +215,7 @@ export function TaskForm() {
                   tasks,
                   parseISO(startDayIso),
                   duration,
-                  { dayStartsAt, dayEndsAt, busyBlocks: getBusyBlocks() },
+                  { dayStartsAt, dayEndsAt, busyBlocks: activeBusyBlocks() },
                   { now: new Date(), maxTotal: 4 },
                 ).map((slot) => {
                   const slotIso = formatISO(slot.start);

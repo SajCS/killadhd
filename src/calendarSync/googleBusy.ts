@@ -18,6 +18,8 @@
  *    Google's consent screen, under the user's control.)
  */
 
+import { FEATURES } from '../featureFlags';
+
 export interface BusyBlock {
   start: string; // ISO
   end: string; // ISO
@@ -41,6 +43,15 @@ export const GOOGLE_CLIENT_ID: string =
 // ---------------------------------------------------------------------------
 // Local, device-only storage (§1.4).
 // ---------------------------------------------------------------------------
+
+/**
+ * Busy blocks as the app should USE them: empty while the calendarSync
+ * feature flag is off, so disabled sync has zero scheduling influence.
+ * (getBusyBlocks stays flag-free: it's raw storage access.)
+ */
+export function activeBusyBlocks(): BusyBlock[] {
+  return FEATURES.calendarSync ? getBusyBlocks() : [];
+}
 
 export function getBusyBlocks(): BusyBlock[] {
   try {

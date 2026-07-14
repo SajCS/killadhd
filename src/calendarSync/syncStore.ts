@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import type { BusyBlock, SyncState } from './googleBusy';
 import {
+  activeBusyBlocks,
   disconnectCalendarSync,
   getBusyBlocks,
   getSyncState,
@@ -40,7 +41,7 @@ async function runSync(
 }
 
 export const useCalendarSync = create<CalendarSyncUiState>((set, get) => ({
-  blocks: getBusyBlocks(),
+  blocks: activeBusyBlocks(),
   state: getSyncState(),
   syncing: false,
   error: null,

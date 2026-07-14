@@ -8,7 +8,7 @@
  * `applyPlacement`, which also records a one-level undo (§9.8).
  */
 import { create } from 'zustand';
-import { getBusyBlocks } from '../calendarSync/googleBusy';
+import { activeBusyBlocks } from '../calendarSync/googleBusy';
 import { getDb } from '../db/database';
 import { escalate } from '../logic/priority';
 import { planSchedule, reschedule } from '../logic/scheduler';
@@ -76,7 +76,7 @@ export function dayWindowOf(settings: Settings): DayWindow {
   return {
     dayStartsAt: settings.dayStartsAt,
     dayEndsAt: settings.dayEndsAt,
-    busyBlocks: getBusyBlocks(),
+    busyBlocks: activeBusyBlocks(),
   };
 }
 

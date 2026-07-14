@@ -6,6 +6,7 @@
  */
 import { isTauri } from '@tauri-apps/api/core';
 import { format, parseISO } from 'date-fns';
+import { FEATURES } from '../featureFlags';
 import { CONSENT_POINTS, GOOGLE_CLIENT_ID } from './googleBusy';
 import { useCalendarSync } from './syncStore';
 
@@ -59,7 +60,9 @@ export function CalendarSyncSection() {
   const { blocks, state, syncing, error, consentOpen, requestSync, disconnect } =
     useCalendarSync();
 
-  // Web-only feature (§1.6) — hidden on desktop, and inert without setup.
+  // Flag-gated for the public release (see featureFlags.ts), and web-only
+  // (§1.6) — hidden on desktop, and inert without setup.
+  if (!FEATURES.calendarSync) return null;
   if (isTauri()) return null;
 
   if (!GOOGLE_CLIENT_ID) {

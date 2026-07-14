@@ -19,6 +19,7 @@ import { TaskList } from './ui/TaskList';
 import { UpdateDialog } from './ui/UpdateDialog';
 import { applyTheme, THEME_CYCLE, THEME_LABEL, watchSystemTheme } from './ui/theme';
 import { useUpdateStore } from './stores/updateStore';
+import { FEATURES } from './featureFlags';
 import { useConfirmStore } from './stores/confirmStore';
 import { requestStartNow } from './ui/scheduleActions';
 import { upsertWeek, weeklyStats, weekStartOf } from './logic/progress';
@@ -59,7 +60,7 @@ function App() {
   // Weekly score history (§11.2): keep the running week's entry fresh so
   // past weeks are there to look back on. Hourly is plenty.
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !FEATURES.progress) return;
     const record = () => {
       const { tasks: all, settings: s, saveSettings: save } = useTaskStore.getState();
       const entry = weeklyStats(all, weekStartOf(new Date()));
@@ -229,7 +230,10 @@ function App() {
         <UndoBar />
 
         <div role="tablist" aria-label="View" className="flex gap-1">
-          {(['list', 'calendar', 'progress'] as const).map((v) => (
+          {(FEATURES.progress
+            ? (['list', 'calendar', 'progress'] as const)
+            : (['list', 'calendar'] as const)
+          ).map((v) => (
             <button
               key={v}
               role="tab"
