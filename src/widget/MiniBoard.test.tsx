@@ -165,6 +165,25 @@ describe('drag-to-reorder (§3.2 v4)', () => {
 
     const order = [...useTaskStore.getState().tasks].sort((x, y) => x.sortOrder - y.sortOrder);
     expect(order.map((t) => t.id)).toEqual(['c', 'a', 'b']);
+
+    // The RENDERED list must reflect the new order too (regression: the
+    // list used to ignore sortOrder, so reordering looked like a no-op).
+    const rendered = screen
+      .getAllByTestId(/mini-row-/)
+      .map((el) => el.getAttribute('data-testid'));
+    expect(rendered).toEqual(['mini-row-c', 'mini-row-a', 'mini-row-b']);
+  });
+
+  it('dragstart primes dataTransfer so WebKit initiates the drag at all', () => {
+    useTaskStore.setState({ tasks: [seed('a'), seed('b')] });
+    render(<MiniBoard />);
+
+    const setData = vi.fn();
+    fireEvent.dragStart(screen.getByTestId('mini-row-a'), {
+      dataTransfer: { setData, effectAllowed: '' },
+    });
+
+    expect(setData).toHaveBeenCalledWith('text/plain', 'a');
   });
 });
 

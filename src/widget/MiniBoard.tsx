@@ -12,6 +12,7 @@
 import { useRef, useState } from 'react';
 import { format, isSameDay, parseISO } from 'date-fns';
 import { defaultDeadline, requiresDeadline } from '../logic/deadline';
+import { byPlanOrder } from '../logic/scheduler';
 import { useTaskStore } from '../stores/taskStore';
 import type { Task } from '../types';
 import { DurationInput } from '../ui/DurationInput';
@@ -29,7 +30,13 @@ function todayOpen(tasks: Task[]): Task[] {
         (t.status === 'pending' || t.status === 'active') &&
         (!t.scheduledStart || isSameDay(parseISO(t.scheduledStart), now)),
     )
-    .sort((a, b) => (a.scheduledStart ?? '9999').localeCompare(b.scheduledStart ?? '9999'));
+    // Scheduled first by time; unscheduled tie-break by plan order so a
+    // sortOrder renumber (drag-reorder) is actually reflected on screen.
+    .sort(
+      (a, b) =>
+        (a.scheduledStart ?? '9999').localeCompare(b.scheduledStart ?? '9999') ||
+        byPlanOrder(a, b),
+    );
 }
 
 /**
@@ -149,7 +156,15 @@ function MiniRow({
   return (
     <li
       draggable
-      onDragStart={() => drag.onDragStart(task.id)}
+      onDragStart={(e) => {
+        // WebKit (the native widget's engine) won't start an HTML5 drag
+        // unless dragstart sets data — the id itself travels via the ref.
+        if (e.dataTransfer) {
+          e.dataTransfer.setData('text/plain', task.id);
+          e.dataTransfer.effectAllowed = 'move';
+        }
+        drag.onDragStart(task.id);
+      }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
