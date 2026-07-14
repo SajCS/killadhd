@@ -71,11 +71,13 @@ anyone who struggles the same way.
   Cancel; intentionally concurrent tasks render hatched on the calendar.
 - ⏲️ **Exact durations** — a 29-minute task stays 29 minutes; the 15-minute
   grid only applies to automated placement.
-- 🗂️ **Interactive tracker** — the floating widget expands into a mini board
-  (quick-add, mark done, inline edit) with an Open App/Tab button.
-- 📆 **Google Calendar sync** *(optional, web)* — pull your busy times (free/busy
-  only — never titles or details) so scheduling avoids your meetings. Opt-in,
-  stored only on your device, disconnect anytime.
+- 🗂️ **Interactive tracker** — the floating widget expands into a mini board:
+  quick-add, mark done, edit duration/start, drag to reorder, and start tasks
+  (the timer stays in the main window), plus an Open App/Tab button.
+- 📆 **Google Calendar sync** *(optional, web)* — read-only, one-way INTO the
+  app: KillADHD reads your busy times (free/busy only — never titles or
+  details, and it never writes anything to Google) and blocks them off so
+  scheduling avoids your meetings. Opt-in, on-device, disconnect anytime.
 - 🆕 **Click-to-create** — click any empty calendar slot to create a task there,
   start pre-filled, end always derived from start + duration.
 - 🧠 **Smart free slots** — KillADHD proposes bookable, task-sized gaps in your

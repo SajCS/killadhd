@@ -166,9 +166,20 @@ every other application. Drag it anywhere and pin it to a fixed position.
 
 **It's interactive now.** Collapsed, it shows the running timer plus the rest
 of today's tasks at a glance. Hit **⤢** to expand it into a mini board where
-you can quick-add tasks, mark them done, and edit titles — same data as the
-main window, always in sync. The **↗** button brings the main app (or tab)
-back to the front.
+you can:
+
+- **quick-add** tasks and **mark them done** (✓),
+- **edit a task fully** — click its title to change the title, exact
+  duration, and start time; edits follow the same scheduling rules as the
+  main window, confirmations included,
+- **drag tasks to reorder** — dropping onto a scheduled task takes its slot
+  (pushes are confirmed, meetings respected), dropping onto a backlog task
+  just reorders the plan,
+- **start a task** with ▶ — the timer always runs in the main window, which
+  pops up if the start needs a confirmation.
+
+Same data as the main window, always in sync. The **↗** button brings the
+main app (or tab) back to the front.
 
 **On the web build** it opens as a small floating browser window (Document
 picture-in-picture where supported, a popout otherwise). Web pages can't float
@@ -189,8 +200,11 @@ proposed for you to **accept or adjust**; nothing is changed automatically.
 ## Google Calendar sync (optional, web app)
 
 If you use Google Calendar, you can let KillADHD schedule around your
-meetings. It's **off until you connect it**, and before anything talks to
-Google you'll see a plain-language consent prompt. What it does, honestly:
+meetings. **This is strictly one-way and read-only: Google Calendar →
+KillADHD.** KillADHD never adds to, changes, or writes anything to your
+Google Calendar — it only reads when you're busy and blocks that time off
+inside the app. It's **off until you connect it**, and before anything talks
+to Google you'll see a plain-language consent prompt. What it does, honestly:
 
 - KillADHD sees **when you're busy** — the start and end times of your events
   — nothing else. It cannot see titles, descriptions, attendees, or locations
@@ -203,8 +217,10 @@ Google you'll see a plain-language consent prompt. What it does, honestly:
 - **Disconnect & clear data** removes the connection and deletes every stored
   busy block, any time.
 
-Once synced, meetings appear as hatched background blocks on the calendar,
-and pushed tasks and free-slot suggestions automatically flow around them.
+Once synced, meetings appear as hatched, non-editable **"Busy (Google
+Calendar)"** blocks, and pushed tasks and free-slot suggestions automatically
+flow around them. If you try to place a task on top of one, KillADHD warns
+you first (it can only move its own tasks — never the Google event).
 "Sync now" refreshes silently while the short-lived session lasts; later
 refreshes may flash a brief Google popup (no re-approval needed). This
 feature is web-only — Google doesn't allow sign-in inside embedded desktop
