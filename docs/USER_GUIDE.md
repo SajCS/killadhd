@@ -73,19 +73,27 @@ baseline.
 
 Switch between **List** and **Calendar** with the tabs. The calendar has
 **Day**, **Week**, and **Month** views with Prev / Next / Today navigation and a
-red "now" line. Everything works in 15-minute slots.
+red "now" line. Everything works in 15-minute slots. The view you pick
+(Day / Week / Month) is **remembered** — it stays put across state changes and
+app restarts.
 
 - **Drag a block** to move a task; **drag its edges** (Day/Week) to change its
   duration. In Month view, drag a task to another day — its time of day stays.
 - **Backlog**: unscheduled tasks appear under the calendar. Drag one onto the
   grid, or use its **Auto** (next free slot) / **Now** (start immediately)
   buttons if you'd rather not drag.
-- **Nothing moves without asking.** If a drop or resize collides with other
-  tasks, a dialog names each affected task and its new time ("Moves to
-  3:30pm") — **Confirm** pushes them, **Overlap** keeps both tasks at the same
-  time (they render hatched, marked as deliberately concurrent — deadlines
-  still apply), and **Cancel** snaps everything back. Cascades are summarised
-  ("3 tasks will shift…").
+- **Tasks may overlap freely**, like a normal calendar: dropping or creating a
+  task on a time where another already sits just lets both coexist — no prompt.
+  If you'd rather be asked, turn on **"prompt on overlap"** in the footer; then
+  a conflict offers **Push** (move the other task to the next free 15-min
+  block), **Overlap** (keep both), or **Cancel**.
+- **Deadlines are always enforced**, whichever way that setting is. If a move
+  makes a task miss its own hard deadline, KillADHD tells you separately so it
+  never slips silently.
+- **A day-derived deadline follows the task.** If a task's deadline was just the
+  default "end of its day" and you move it to another day, the deadline moves to
+  the new day's end. A deadline you set yourself is left alone (and you're
+  warned if the move would break it).
 - **Undo, as many times as you need**: every schedule change since you opened
   the calendar stacks up; *Undo last change* walks them back one at a time, all
   the way to how things were when you arrived.
@@ -110,12 +118,11 @@ red "now" line. Everything works in 15-minute slots.
 ## Start now
 
 **Start now** (on any pending task, in the form, list, or backlog) starts the
-task at the current minute — not rounded — and begins its timer. If the current
-time collides with something you had scheduled, that task is pushed to the
-**next 15-minute block** after your new task ends (started 3:03 for 20 minutes?
-A 3:00 task moves to **3:30**) — always behind a confirmation. Only one task
-runs at a time: starting a second one first asks whether to pause the current
-one (its progress is kept).
+task at the current minute — not rounded — and begins its timer. By default it
+simply overlaps whatever else was scheduled then; with **"prompt on overlap"**
+on, you're asked whether to push the other task to the next 15-minute block
+instead. Only one task runs at a time: starting a second one first asks whether
+to pause the current one (its progress is kept).
 
 ## Working a task: the enforcement loop
 
@@ -129,6 +136,11 @@ one (its progress is kept).
 4. If you take more time, the loop repeats: when the extension runs out, the dialog
    appears **again**. There's no way to dismiss it without deciding — that's the
    enforcement.
+
+While a task runs you can **Pause** it (it goes back to pending; elapsed time is
+kept) and **Reset** the timer — Reset clears this session's elapsed time and
+extensions and starts the full duration over (it asks first, and never deletes
+the task). Both are in the active-task panel and in the tracker.
 
 Whenever you add time, anything the longer task now collides with is pushed to
 the **next 15-minute block** after it (cascading if needed), so your plan stays
@@ -169,22 +181,27 @@ of today's tasks at a glance. Hit **⤢** to expand it into a mini board where
 you can:
 
 - **quick-add** tasks and **mark them done** (✓),
-- **edit a task fully** — click its title to change the title, exact
-  duration, and start time; edits follow the same scheduling rules as the
-  main window, confirmations included,
-- **drag tasks to reorder** — dropping onto a scheduled task takes its slot
-  (pushes are confirmed, meetings respected), dropping onto a backlog task
-  just reorders the plan,
+- **edit a task fully** — click its title to change the title, **priority**,
+  exact duration, and start time; edits follow the same scheduling rules as
+  the main window,
+- **drag tasks to reorder** — dropping onto a scheduled task takes its slot,
+  dropping onto a backlog task just reorders the plan,
 - **start a task** with ▶ — the timer always runs in the main window, which
-  pops up if the start needs a confirmation.
+  pops up if the start needs a decision,
+- **delete a task** with 🗑 (it asks first).
 
-Same data as the main window, always in sync. The **↗** button brings the
-main app (or tab) back to the front.
+The header of the tracker also carries the timer controls when a task is
+running: **⏸ pause**, **▶ resume**, and **↺ reset** (reset asks for
+confirmation in the main window). Completing, deleting, or editing anywhere
+shows up in the tracker immediately — it's the same data as the main window,
+always in sync. The **↗** button brings the main app (or tab) back to the front.
 
 **On the web build** it opens as a small floating browser window (Document
-picture-in-picture where supported, a popout otherwise). Web pages can't float
-above other applications — if you want that, use your browser's
-picture-in-picture pinning, an OS always-on-top utility, or the desktop app.
+picture-in-picture where supported, a popout otherwise). Expanding or
+collapsing it keeps it where you put it — it no longer jumps back to a corner.
+Web pages can't float above other applications — if you want that, use your
+browser's picture-in-picture pinning, an OS always-on-top utility, or the
+desktop app.
 
 > Platform note: on Linux, always-on-top depends on your desktop
 > environment/compositor. If your system refuses it, the tracker falls back to

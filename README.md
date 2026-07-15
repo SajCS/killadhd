@@ -67,13 +67,14 @@ anyone who struggles the same way.
   the pencil edits every field, and edits re-run the scheduling rules.
 - ⚡ **Three ways to act** — *Start now*, *Schedule* (pick a start; end via
   duration or typed end), or *Done* ("I just did it" — no timer needed).
-- 🤝 **Overlap when you mean it** — conflict dialogs offer Push / Overlap /
-  Cancel; intentionally concurrent tasks render hatched on the calendar.
+- 🤝 **Overlap by default** — tasks may share a time like a normal calendar;
+  flip on *prompt on overlap* to be asked Push / Overlap / Cancel instead.
+  Deadlines are enforced either way.
 - ⏲️ **Exact durations** — a 29-minute task stays 29 minutes; the 15-minute
   grid only applies to automated placement.
 - 🗂️ **Interactive tracker** — the floating widget expands into a mini board:
-  quick-add, mark done, edit duration/start, drag to reorder, and start tasks
-  (the timer stays in the main window), plus an Open App/Tab button.
+  quick-add, mark done, edit duration/start/priority, drag to reorder, start,
+  delete, and pause/reset the timer — plus an Open App/Tab button.
 - 📆 **Google Calendar sync** *(optional, web)* — read-only, one-way INTO the
   app: KillADHD reads your busy times (free/busy only — never titles or
   details, and it never writes anything to Google) and blocks them off so
