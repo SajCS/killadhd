@@ -47,9 +47,15 @@ function busyOverlapWarning(result: PlacementResult, taskId: string): string | u
 }
 
 /**
- * Apply directly when nothing conflicts; otherwise confirm first. When the
- * conflict comes from real moves (not just a deadline warning), the dialog
- * also offers "Overlap" (§5): keep both tasks at the same time.
+ * Apply a placement, prompting only when needed.
+ *
+ * Overlap-by-default (DESIGN_V5 §10): tasks may freely overlap like a normal
+ * calendar. When `Settings.conflictPromptEnabled` is false (the default), a
+ * placement that would push other tasks instead lets them coexist SILENTLY —
+ * no Push/Overlap/Cancel prompt. When the setting is enabled, the original
+ * conflict dialog returns. Deadlines are enforced independently either way:
+ * the global DeadlineConflictDialog surfaces any explicit-deadline violation
+ * after the placement lands, so overlap never lets a deadline slip silently.
  */
 function applyWithConfirm(
   result: PlacementResult,
@@ -62,20 +68,45 @@ function applyWithConfirm(
 ): void {
   const deadlineConflicts = newDeadlineConflicts(result);
   const busyWarning = anchorTaskId ? busyOverlapWarning(result, anchorTaskId) : undefined;
-  if (result.moves.length === 0 && deadlineConflicts.length === 0 && !busyWarning) {
-    void apply();
+  const promptOnOverlap = useTaskStore.getState().settings.conflictPromptEnabled;
+  const hasMoves = result.moves.length > 0;
+
+  // A Google busy overlap always confirms — a distinct, sync-only notice
+  // (KillADHD can't move the meeting). Kept independent of the overlap
+  // setting, and it's inert while calendar sync is off.
+  if (busyWarning) {
+    useConfirmStore.getState().ask({
+      title: 'This slot is blocked time',
+      body: busyWarning,
+      moves: result.moves,
+      deadlineConflicts,
+      confirmLabel,
+      onConfirm: apply,
+      onCancel: revert,
+      onOverlap: hasMoves ? applyOverlap : undefined,
+    });
     return;
   }
-  useConfirmStore.getState().ask({
-    title: result.moves.length > 0 ? title : (busyWarning ? 'This slot is blocked time' : title),
-    body: busyWarning,
-    moves: result.moves,
-    deadlineConflicts,
-    confirmLabel,
-    onConfirm: apply,
-    onCancel: revert,
-    onOverlap: result.moves.length > 0 ? applyOverlap : undefined,
-  });
+
+  // Overlap prompt ENABLED (§10 v5): the pre-v5 Push/Overlap/Cancel dialog.
+  if (hasMoves && promptOnOverlap) {
+    useConfirmStore.getState().ask({
+      title,
+      moves: result.moves,
+      deadlineConflicts,
+      confirmLabel,
+      onConfirm: apply,
+      onCancel: revert,
+      onOverlap: applyOverlap,
+    });
+    return;
+  }
+
+  // Default: apply straight away — overlapping placements coexist silently
+  // (apply the overlap variant so nothing is pushed). Any explicit-deadline
+  // violation is surfaced afterwards by the global DeadlineConflictDialog,
+  // which is independent of this setting (§10 v5).
+  void (hasMoves ? (applyOverlap ?? apply) : apply)();
 }
 
 /**

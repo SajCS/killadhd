@@ -56,8 +56,29 @@ describe('requestStartNow', () => {
     expect(task('a').status).toBe('active');
   });
 
-  it('a conflict prompts for confirmation and nothing happens yet', () => {
+  it('DEFAULT (prompt off): starting over a scheduled task overlaps silently — no prompt, no push', async () => {
     useTaskStore.setState({
+      tasks: [
+        seed('started', { durationMinutes: 20 }),
+        seed('scheduled', {
+          scheduledStart: iso('2026-07-12T15:00:00'),
+          scheduledEnd: iso('2026-07-12T16:00:00'),
+        }),
+      ],
+    });
+
+    requestStartNow('started', NOW);
+    await flush();
+
+    expect(useConfirmStore.getState().request).toBeNull(); // no dialog
+    expect(useTimerStore.getState().phase).toBe('running');
+    expect(task('started').status).toBe('active');
+    expect(task('scheduled').scheduledStart).toBe(iso('2026-07-12T15:00:00')); // NOT pushed
+  });
+
+  it('a conflict prompts for confirmation when the prompt setting is on', () => {
+    useTaskStore.setState({
+      settings: { ...DEFAULT_SETTINGS, conflictPromptEnabled: true },
       tasks: [
         seed('started', { durationMinutes: 20 }),
         seed('scheduled', {
@@ -77,8 +98,9 @@ describe('requestStartNow', () => {
     expect(task('scheduled').scheduledStart).toBe(iso('2026-07-12T15:00:00'));
   });
 
-  it('cancel aborts: Start now is not applied at all', async () => {
+  it('cancel aborts: Start now is not applied at all (prompt on)', async () => {
     useTaskStore.setState({
+      settings: { ...DEFAULT_SETTINGS, conflictPromptEnabled: true },
       tasks: [
         seed('started', { durationMinutes: 20 }),
         seed('scheduled', {
@@ -96,8 +118,9 @@ describe('requestStartNow', () => {
     expect(task('scheduled').scheduledStart).toBe(iso('2026-07-12T15:00:00'));
   });
 
-  it('confirm applies the snapped move and starts the timer', async () => {
+  it('confirm applies the snapped move and starts the timer (prompt on)', async () => {
     useTaskStore.setState({
+      settings: { ...DEFAULT_SETTINGS, conflictPromptEnabled: true },
       tasks: [
         seed('started', { durationMinutes: 20 }),
         seed('scheduled', {
@@ -141,8 +164,9 @@ describe('requestPlaceAt', () => {
     expect(useTaskStore.getState().undoStack.length).toBeGreaterThan(0);
   });
 
-  it('cancel calls revert (calendar snap-back) and leaves state alone', async () => {
+  it('cancel calls revert (calendar snap-back) and leaves state alone (prompt on)', async () => {
     useTaskStore.setState({
+      settings: { ...DEFAULT_SETTINGS, conflictPromptEnabled: true },
       tasks: [
         seed('a'),
         seed('b', {

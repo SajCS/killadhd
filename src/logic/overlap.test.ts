@@ -69,55 +69,68 @@ describe('overlapPlacement (pure)', () => {
   });
 });
 
-describe('conflict dialog Overlap flow', () => {
-  it('offers Overlap on a push conflict; choosing it applies without moving others', async () => {
+describe('overlap-by-default (§10 v5)', () => {
+  const occupied = () => [
+    seed('moved'),
+    seed('sitting', {
+      scheduledStart: iso('2026-07-14T10:00:00'),
+      scheduledEnd: iso('2026-07-14T11:00:00'),
+    }),
+  ];
+
+  it('DEFAULT (prompt off): placing onto an occupied slot overlaps silently — no prompt, no push', async () => {
+    useTaskStore.setState({ tasks: occupied() }); // DEFAULT_SETTINGS: prompt off
+
+    requestPlaceAt('moved', iso('2026-07-14T10:00:00'));
+    await Promise.resolve();
+
+    expect(useConfirmStore.getState().request).toBeNull(); // no dialog
+    expect(task('moved').scheduledStart).toBe(iso('2026-07-14T10:00:00'));
+    expect(task('moved').allowOverlap).toBe(true);
+    expect(task('sitting').scheduledStart).toBe(iso('2026-07-14T10:00:00')); // NOT pushed
+  });
+
+  it('setting ENABLED: the Push/Overlap/Cancel dialog returns', async () => {
     useTaskStore.setState({
-      tasks: [
-        seed('moved'),
-        seed('sitting', {
-          scheduledStart: iso('2026-07-14T10:00:00'),
-          scheduledEnd: iso('2026-07-14T11:00:00'),
-        }),
-      ],
+      tasks: occupied(),
+      settings: { ...DEFAULT_SETTINGS, conflictPromptEnabled: true },
     });
 
     requestPlaceAt('moved', iso('2026-07-14T10:00:00'));
     const request = useConfirmStore.getState().request;
+    expect(request).not.toBeNull();
     expect(request?.onOverlap).toBeTruthy();
 
+    // Confirm = push (the pre-v5 default, now opt-in).
+    await useConfirmStore.getState().resolve(true);
+    expect(task('sitting').scheduledStart).toBe(iso('2026-07-14T11:00:00'));
+  });
+
+  it('setting ENABLED: choosing Overlap keeps both tasks in place', async () => {
+    useTaskStore.setState({
+      tasks: occupied(),
+      settings: { ...DEFAULT_SETTINGS, conflictPromptEnabled: true },
+    });
+
+    requestPlaceAt('moved', iso('2026-07-14T10:00:00'));
     await useConfirmStore.getState().resolveOverlap();
 
-    expect(task('moved').scheduledStart).toBe(iso('2026-07-14T10:00:00'));
     expect(task('moved').allowOverlap).toBe(true);
     expect(task('sitting').scheduledStart).toBe(iso('2026-07-14T10:00:00'));
   });
 
-  it('default push is unchanged when the user confirms instead', async () => {
-    useTaskStore.setState({
-      tasks: [
-        seed('moved'),
-        seed('sitting', {
-          scheduledStart: iso('2026-07-14T10:00:00'),
-          scheduledEnd: iso('2026-07-14T11:00:00'),
-        }),
-      ],
-    });
-
-    requestPlaceAt('moved', iso('2026-07-14T10:00:00'));
-    await useConfirmStore.getState().resolve(true);
-
-    expect(task('sitting').scheduledStart).toBe(iso('2026-07-14T11:00:00')); // pushed
-    expect(task('moved').allowOverlap).toBe(false);
-  });
-
-  it('no Overlap option when only a deadline warning (no moves)', () => {
+  it('deadlines are enforced regardless: a missed explicit deadline still surfaces', async () => {
+    // Free slot (no moves) but past the task's own deadline. The placement
+    // applies; the (separate) global deadline dialog then flags it —
+    // independent of the overlap setting.
     useTaskStore.setState({
       tasks: [seed('a', { doneByLatest: iso('2026-07-14T10:30:00') })],
     });
 
-    requestPlaceAt('a', iso('2026-07-14T10:15:00')); // free slot, but misses deadline
-    const request = useConfirmStore.getState().request;
-    expect(request).not.toBeNull();
-    expect(request?.onOverlap).toBeUndefined();
+    requestPlaceAt('a', iso('2026-07-14T10:15:00'));
+    await new Promise((r) => setTimeout(r, 0));
+
+    const conflicts = findDeadlineConflicts(useTaskStore.getState().tasks);
+    expect(conflicts.map((c) => c.taskId)).toContain('a');
   });
 });

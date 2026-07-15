@@ -121,7 +121,7 @@ describe('Start button (§3.3 v4)', () => {
 });
 
 describe('drag-to-reorder (§3.2 v4)', () => {
-  it('dropping onto a scheduled task takes its slot via the placement cascade', async () => {
+  it('dropping onto a scheduled task takes its slot (overlaps silently by default, §10 v5)', async () => {
     // The widget lists TODAY's tasks, so schedule b for later today.
     const slot = new Date();
     slot.setHours(22, 0, 0, 0);
@@ -139,14 +139,12 @@ describe('drag-to-reorder (§3.2 v4)', () => {
 
     fireEvent.dragStart(screen.getByTestId('mini-row-a'));
     fireEvent.drop(screen.getByTestId('mini-row-b'));
+    await new Promise((r) => setTimeout(r, 0));
 
-    // The existing conflict dialog gates the move (Push / Overlap / Cancel).
-    expect(useConfirmStore.getState().request).not.toBeNull();
-    await useConfirmStore.getState().resolve(true); // Push
-
-    // a took b's slot; b was pushed by the existing cascade.
+    // Overlap default: no prompt; a takes b's start, b stays put.
+    expect(useConfirmStore.getState().request).toBeNull();
     expect(new Date(task('a').scheduledStart!).getTime()).toBe(slot.getTime());
-    expect(new Date(task('b').scheduledStart!).getTime()).toBeGreaterThan(slot.getTime());
+    expect(new Date(task('b').scheduledStart!).getTime()).toBe(slot.getTime());
   });
 
   it('dropping onto a backlog task reorders the plan (sortOrder)', async () => {

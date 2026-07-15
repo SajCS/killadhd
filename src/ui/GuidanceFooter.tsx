@@ -35,6 +35,7 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
 export function GuidanceFooter() {
   const [explainerOpen, setExplainerOpen] = useState(false);
   const autoUpdate = useTaskStore((s) => s.settings.autoUpdate);
+  const conflictPromptEnabled = useTaskStore((s) => s.settings.conflictPromptEnabled);
   const saveSettings = useTaskStore((s) => s.saveSettings);
 
   return (
@@ -51,6 +52,18 @@ export function GuidanceFooter() {
         <ExternalLink href={REPO_URL}>Source code</ExternalLink>
         <ExternalLink href={ISSUES_URL}>Report an issue</ExternalLink>
         <span className="ml-auto flex items-center gap-3">
+          <label
+            className="flex cursor-pointer items-center gap-1.5"
+            title="When off (default), tasks may overlap freely like a normal calendar. When on, moving a task onto another asks whether to push, overlap, or cancel."
+          >
+            <input
+              type="checkbox"
+              checked={conflictPromptEnabled}
+              onChange={(e) => void saveSettings({ conflictPromptEnabled: e.target.checked })}
+              className="h-3.5 w-3.5 accent-emerald-500"
+            />
+            prompt on overlap
+          </label>
           <label
             className="flex cursor-pointer items-center gap-1.5"
             title="When on, new versions install in the background and apply on restart. When off, you're asked first."
