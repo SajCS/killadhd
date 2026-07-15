@@ -28,6 +28,7 @@ interface TaskRow {
   has_unseen_update: number;
   last_update_reason: string | null;
   allow_overlap: number;
+  deadline_derived: number;
 }
 
 function rowToTask(row: TaskRow): Task {
@@ -52,6 +53,7 @@ function rowToTask(row: TaskRow): Task {
     hasUnseenUpdate: row.has_unseen_update !== 0,
     lastUpdateReason: row.last_update_reason ?? undefined,
     allowOverlap: row.allow_overlap !== 0,
+    deadlineDerived: row.deadline_derived !== 0,
   };
 }
 
@@ -83,15 +85,16 @@ async function sqliteBackend(): Promise<Backend> {
            status, elapsed_minutes, extensions_minutes,
            created_at, completed_at, original_quadrant, escalated,
            deferral_count, sort_order, has_unseen_update, last_update_reason,
-           allow_overlap
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+           allow_overlap, deadline_derived
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
          ON CONFLICT(id) DO UPDATE SET
            title=$2, notes=$3, duration_minutes=$4, quadrant=$5,
            scheduled_start=$6, scheduled_end=$7, done_by_latest=$8,
            status=$9, elapsed_minutes=$10, extensions_minutes=$11,
            created_at=$12, completed_at=$13, original_quadrant=$14,
            escalated=$15, deferral_count=$16, sort_order=$17,
-           has_unseen_update=$18, last_update_reason=$19, allow_overlap=$20`,
+           has_unseen_update=$18, last_update_reason=$19, allow_overlap=$20,
+           deadline_derived=$21`,
         [
           t.id,
           t.title,
@@ -113,6 +116,7 @@ async function sqliteBackend(): Promise<Backend> {
           t.hasUnseenUpdate ? 1 : 0,
           t.lastUpdateReason ?? null,
           t.allowOverlap ? 1 : 0,
+          t.deadlineDerived ? 1 : 0,
         ],
       );
     },

@@ -82,6 +82,7 @@ function EditView({ task, done }: { task: Task; done(): void }) {
   async function save() {
     // §7.1: non-Whenever tasks keep a deadline; a cleared one re-defaults
     // to the end of the task's day.
+    const deadlineChanged = deadline !== toLocalInput(task.doneByLatest);
     const doneByLatest = deadline
       ? new Date(deadline).toISOString()
       : requiresDeadline(quadrant)
@@ -91,10 +92,19 @@ function EditView({ task, done }: { task: Task; done(): void }) {
             new Date(),
           )
         : undefined;
+    // Deadline origin (§4 v5): typing an explicit value makes it user-set;
+    // clearing it re-defaults (derived); leaving it untouched keeps the
+    // task's existing origin so a mere edit doesn't reclassify it.
+    const deadlineDerived = deadline
+      ? deadlineChanged
+        ? false
+        : task.deadlineDerived
+      : requiresDeadline(quadrant);
     const patch: Partial<Task> = {
       title: title.trim() || task.title,
       notes: notes.trim() || undefined,
       doneByLatest,
+      deadlineDerived,
     };
     if (quadrant !== task.quadrant) {
       // A manual priority choice becomes the new baseline (clears escalation).

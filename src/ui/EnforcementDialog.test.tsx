@@ -24,6 +24,7 @@ function expiredState(): void {
     escalated: false,
     hasUnseenUpdate: false,
     allowOverlap: false,
+    deadlineDerived: false,
     deferralCount: 0,
     sortOrder: 1,
   };

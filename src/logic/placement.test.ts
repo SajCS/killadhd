@@ -25,6 +25,7 @@ function makeTask(overrides: Partial<Task> = {}): Task {
     escalated: false,
     hasUnseenUpdate: false,
     allowOverlap: false,
+    deadlineDerived: false,
     deferralCount: 0,
     sortOrder: counter,
     ...overrides,

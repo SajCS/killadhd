@@ -22,6 +22,8 @@ export interface TaskDraft {
   durationMinutes: number;
   quadrant: Quadrant;
   doneByLatest?: string;
+  /** True when doneByLatest was defaulted from the day, not user-picked. */
+  deadlineDerived?: boolean;
 }
 
 interface TaskState {

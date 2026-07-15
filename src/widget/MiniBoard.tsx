@@ -11,7 +11,7 @@
  */
 import { useRef, useState } from 'react';
 import { format, isSameDay, parseISO } from 'date-fns';
-import { defaultDeadline, requiresDeadline } from '../logic/deadline';
+import { defaultDeadline } from '../logic/deadline';
 import { byPlanOrder } from '../logic/scheduler';
 import { useTaskStore } from '../stores/taskStore';
 import type { Quadrant, Task } from '../types';
@@ -324,9 +324,9 @@ export function MiniBoard({
       title: trimmed,
       durationMinutes: 30,
       quadrant: 'urgent-important',
-      doneByLatest: requiresDeadline('urgent-important')
-        ? defaultDeadline(undefined, dayEndsAt, new Date())
-        : undefined,
+      // Quick-add always defaults the deadline → it's day-derived (§4 v5).
+      doneByLatest: defaultDeadline(undefined, dayEndsAt, new Date()),
+      deadlineDerived: true,
     });
     setTitle('');
     notify();

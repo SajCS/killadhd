@@ -80,9 +80,10 @@ export function TaskForm() {
     if (!trimmed || duration <= 0) return null;
     // §7.1: every category except Whenever needs a deadline; unset ones
     // default to the end of the task's day (chosen start day, else today).
+    const derived = !doneBy && requiresDeadline(quadrant);
     const deadline = doneBy
       ? new Date(doneBy).toISOString()
-      : requiresDeadline(quadrant)
+      : derived
         ? defaultDeadline(startTimeIso ?? undefined, dayEndsAt, new Date())
         : undefined;
     const task = await addTask({
@@ -91,6 +92,7 @@ export function TaskForm() {
       durationMinutes: duration,
       quadrant,
       doneByLatest: deadline,
+      deadlineDerived: derived,
     });
     return task.id;
   }

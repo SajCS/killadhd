@@ -44,6 +44,11 @@ export interface Task {
   // the user chose "Overlap" instead of pushing.
   allowOverlap: boolean;
 
+  // DESIGN_V5 §4: true when doneByLatest was DEFAULTED from the task's day
+  // (§7.1 v2) rather than picked by the user. Derived deadlines follow the
+  // task when it moves to another day; explicit ones are protected.
+  deadlineDerived: boolean;
+
   // How many times the task has been pushed to a later day (used by the
   // escalation "repeatedly deferred" trigger and the greedy planner).
   deferralCount: number;
@@ -102,7 +107,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export function newTask(
   fields: Pick<Task, 'title' | 'durationMinutes' | 'quadrant'> &
-    Partial<Pick<Task, 'notes' | 'doneByLatest' | 'sortOrder'>>,
+    Partial<Pick<Task, 'notes' | 'doneByLatest' | 'sortOrder' | 'deadlineDerived'>>,
 ): Task {
   return {
     id: crypto.randomUUID(),
@@ -119,6 +124,7 @@ export function newTask(
     escalated: false,
     hasUnseenUpdate: false,
     allowOverlap: false,
+    deadlineDerived: fields.deadlineDerived ?? false,
     deferralCount: 0,
     sortOrder: fields.sortOrder ?? 0,
   };

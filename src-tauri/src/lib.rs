@@ -46,6 +46,12 @@ fn migrations() -> Vec<Migration> {
     description: "add allow_overlap for intentionally concurrent tasks (DESIGN_V3 §5)",
     sql: "ALTER TABLE tasks ADD COLUMN allow_overlap INTEGER NOT NULL DEFAULT 0;",
     kind: MigrationKind::Up,
+  },
+  Migration {
+    version: 4,
+    description: "track deadline origin: day-derived vs user-set (DESIGN_V5 §4)",
+    sql: "ALTER TABLE tasks ADD COLUMN deadline_derived INTEGER NOT NULL DEFAULT 0;",
+    kind: MigrationKind::Up,
   }]
 }
 

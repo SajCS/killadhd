@@ -7,13 +7,34 @@ import {
   addMinutes,
   differenceInMinutes,
   formatISO,
+  isSameDay,
   parseISO,
   set,
   startOfDay,
 } from 'date-fns';
 import type { Task } from '../types';
+import { endOfDay } from './deadline';
 import { QUADRANT_RANK } from './priority';
 import { snapToNextSlot } from './time';
+
+/**
+ * Deadline-follows-move (DESIGN_V5 §4): when a task is placed on a DIFFERENT
+ * day than it was on, and its deadline was day-DERIVED (defaulted from the
+ * day, not user-set), the deadline moves to the new day's end. Explicit
+ * deadlines are left alone — the existing deadline-conflict dialog surfaces
+ * any violation. Returns the (possibly updated) doneByLatest.
+ */
+function followDeadlineOnMove(
+  task: Task,
+  newStart: Date,
+  dayEndsAt: string,
+): string | undefined {
+  if (!task.deadlineDerived || !task.doneByLatest) return task.doneByLatest;
+  // Same-day placement (or first scheduling onto its own day) → unchanged.
+  const oldDay = task.scheduledStart ? parseISO(task.scheduledStart) : parseISO(task.doneByLatest);
+  if (isSameDay(oldDay, newStart)) return task.doneByLatest;
+  return endOfDay(newStart, dayEndsAt);
+}
 
 /** Minutes still needed to finish a task in this session. */
 export function remainingMinutes(task: Task): number {
@@ -328,6 +349,8 @@ export function placeTaskAt(
     status: task.status === 'deferred' ? 'pending' : task.status,
     scheduledStart: formatISO(start),
     scheduledEnd: formatISO(end),
+    // A day-derived deadline follows the task across days (§4 v5).
+    doneByLatest: followDeadlineOnMove(task, start, window.dayEndsAt),
   };
   return cascadeFrom(tasks, anchor, window);
 }

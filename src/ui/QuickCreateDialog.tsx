@@ -39,9 +39,10 @@ export function QuickCreateDialog({ startIso, onClose }: QuickCreateDialogProps)
     const trimmed = title.trim();
     if (!trimmed || !startDate) return;
     // §7.1: non-Whenever tasks always get a deadline (default: end of day).
+    const derived = !deadline && requiresDeadline(quadrant);
     const doneByLatest = deadline
       ? new Date(deadline).toISOString()
-      : requiresDeadline(quadrant)
+      : derived
         ? defaultDeadline(startDate.toISOString(), dayEndsAt, new Date())
         : undefined;
     const task = await addTask({
@@ -49,6 +50,7 @@ export function QuickCreateDialog({ startIso, onClose }: QuickCreateDialogProps)
       durationMinutes: duration,
       quadrant,
       doneByLatest,
+      deadlineDerived: derived,
     });
     onClose();
     requestPlaceAt(task.id, startDate.toISOString());
